@@ -10,13 +10,17 @@ const harnesses = [resolve(import.meta.dir, "render.ts"), resolve(import.meta.di
 // The dependency graph from docs/architecture.md, now as layers inside one
 // package. Each layer may import its own files under src/<layer>/, plus the
 // specifiers listed here. An entry matches exactly or as a prefix, so
-// "remix/component" also allows "remix/component/server".
+// "remix/component" also allows "remix/component/server"; one ending in "/"
+// matches only below it, so "ui-sdk-remix/" allows "ui-sdk-remix/menu" and
+// not the package's barrel.
 //
 // design allows nothing: it is strings and data, and the day it knows about a
 // renderer is the day a future opentui layer cannot reuse it.
 const allowed: Record<string, string[]> = {
   design: [],
-  remix: ["remix/component"],
+  // ui-sdk-remix by a component's own entry only: the bare barrel is not on
+  // the list, so a component cannot put every primitive in the page.
+  remix: ["remix/component", "ui-sdk-remix/", "@ui-sdk/core"],
   mini: ["remix/component"],
   pwa: [],
 }
@@ -86,10 +90,13 @@ const importPattern =
 const specifiersOf = (source: string): string[] =>
   [...source.matchAll(importPattern)].map((match) => match[1] ?? match[2] ?? "")
 
-const matches = (entry: string, specifier: string) =>
-  entry.endsWith(":")
-    ? specifier.startsWith(entry)
-    : specifier === entry || specifier.startsWith(`${entry}/`)
+const matches = (entry: string, specifier: string) => {
+  if (entry.endsWith(":")) return specifier.startsWith(entry)
+
+  if (entry.endsWith("/")) return specifier.startsWith(entry) && specifier.length > entry.length
+
+  return specifier === entry || specifier.startsWith(`${entry}/`)
+}
 
 /** Returns a message for each import in `source` that breaks the rules. `file` is relative to src. */
 export const violations = (file: string, source: string): string[] => {
@@ -240,6 +247,23 @@ describe("the SPA import boundary", () => {
       ].join("\n")
 
       expect(violations(at("remix", "dialog", "dialog.tsx"), source)).toEqual([])
+    })
+
+    test("lets remix reach ui-sdk-remix by a component's entry, never its barrel", () => {
+      const file = at("remix", "menu", "menu.tsx")
+      const source = [
+        'import { menu } from "ui-sdk-remix/menu"',
+        'import { createLocalStorage } from "@ui-sdk/core"',
+        'import type { MenuState } from "@ui-sdk/core/menu"',
+      ].join("\n")
+
+      expect(violations(file, source)).toEqual([])
+      expect(violations(file, 'import { menu } from "ui-sdk-remix"')).toEqual([
+        `${file}: remix must not import ui-sdk-remix`,
+      ])
+      expect(
+        violations(at("mini", "shell.tsx"), 'import { menu } from "ui-sdk-remix/menu"'),
+      ).toEqual([`${at("mini", "shell.tsx")}: mini must not import ui-sdk-remix/menu`])
     })
 
     test("keeps design renderer-agnostic", () => {

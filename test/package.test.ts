@@ -93,6 +93,20 @@ describe("@lemol/ui", () => {
     expect(Object.keys(pkg.peerDependencies ?? {})).toEqual(["remix"])
     expect(Object.keys(pkg.dependencies ?? {})).not.toContain("effect")
   })
+
+  // ui-sdk-remix carries the behaviour (principle 8). It peers on an exact
+  // @ui-sdk/core, so this package pins that same version beside it: a core
+  // that drifted from ui-sdk-remix's would break its renderer contract.
+  test("depends on ui-sdk-remix and the @ui-sdk/core it peers on, and nothing else", async () => {
+    const pkg = await manifest()
+
+    expect(Object.keys(pkg.dependencies ?? {}).sort()).toEqual(["@ui-sdk/core", "ui-sdk-remix"])
+    const sdk = (await Bun.file(
+      Bun.resolveSync("ui-sdk-remix/package.json", root),
+    ).json()) as Manifest
+
+    expect(pkg.dependencies?.["@ui-sdk/core"]).toBe(sdk.peerDependencies?.["@ui-sdk/core"])
+  })
 })
 
 // A client entry loads every module it imports, and the asset server compiles

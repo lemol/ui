@@ -19,7 +19,7 @@
     // allow-list instead of a deny-list chasing it, and this app's own
     // controllers, document and router stay unreachable behind it.
     "allowFiles": ["app/routes.ts", "app/**/public/**", "../../src/**"],
-    "allowPackages": ["remix"],
+    "allowPackages": ["remix", "ui-sdk-remix", "@ui-sdk/core"],
 
     "denyFiles": ["app/**/*.test.*"]
   },

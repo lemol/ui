@@ -21,28 +21,37 @@ no typecheck catches.
 
 See [design-system.md](design-system.md) for the mechanism.
 
-## 2. Native first, then `@remix-run/ui`, then hand-written
+## 2. The platform, then ui-sdk-remix, then its primitives
 
-Use `<dialog>`, `<details>`, `popover`, `command`/`commandfor` and native form
-controls where they cover the need. Reach for `@remix-run/ui/*` primitives when the
-need exceeds the platform, layered over the native element. Write DOM code only
-when neither does.
+Use a native element or attribute where it covers the need outright. Where it
+does not, take the behaviour from
+[ui-sdk-remix](https://github.com/lemol/ui-sdk-remix): its mixin parts on
+elements written here, styled here. Where ui-sdk-remix lacks a behaviour,
+build it from its primitives — upstream when it is generic, here only when it
+belongs to this design. Write DOM code from scratch only when none of that
+covers it.
 
-**Why.** Code the browser vendors own is tested by the browser vendors. Focus
-trapping, top layer, light dismiss, Esc-to-close, and the accessibility tree
-are all solved problems with sharp edges, and a hand-written version of any of
-them is a liability you maintain forever. This also collapses the amount of
-client JavaScript to six behaviours for the entire library.
+**Why.** Focus trapping, roving focus, typeahead, light dismiss, dismissal
+order and the accessibility tree are solved problems with sharp edges, and a
+hand-written version of any of them is a liability you maintain forever. The
+browser vendors own some of them; ui-sdk-remix owns the rest, tested in one
+place. What stays here is how it looks. The migration is recorded in
+[2026-12-04-ui-remix-on-ui-sdk-remix-design.md](superpowers/specs/2026-12-04-ui-remix-on-ui-sdk-remix-design.md).
 
-## 3. A page works before client JavaScript
+## 3. Use the platform when possible
 
-Stated precisely, because it differs by mode: in server mode a page is usable
-before and without any client JavaScript; in SPA mode the same components need
-no client code beyond the router.
+A page does not have to work before client JavaScript, and an interactive
+component may need hydration. But where the platform already does the job — a
+link that navigates, a form that submits, a `<button>`, `<meter>`,
+`<progress>`, a native input under a form control — use it rather than
+reproducing it in script.
 
-**Why.** This is a consequence of principle 2 rather than a separate cost. We
-are not hand-writing a fallback per component — the platform provides the behaviour, so the no-JS path is what you get for
-free. That is what makes the principle affordable enough to keep.
+**Why.** This replaced "a page works before client JavaScript" on 2026-12-04.
+That rule was affordable only while the platform carried every behaviour, and
+it kept out what the platform lacks: menus with arrow keys, comboboxes,
+selects, sliders, date pickers. The apps built here run the client anyway.
+What the old rule protected is still worth having where it is free, so the
+platform stays the first choice rather than the only one.
 
 ## 4. SPA safety is enforced, not trusted
 
@@ -90,11 +99,15 @@ and handles fingerprinting, ETags, sourcemaps and HMR. A second bundler would
 mean two compilers in one repo, `remix.json` no longer the single source of
 asset config, and `remix doctor` blind to half the build.
 
-## 8. The shipped package has no Effect dependency
+## 8. The shipped package depends on remix and ui-sdk-remix, never Effect
 
-`remix` is its only peer dependency. The proof kit in `proof/` follows
-`@lemol/proof`'s exact `effect` pin, but it is a private, dev-only workspace
-member, so nothing a consumer installs carries it.
+`remix` is its only peer dependency. Its only dependencies are
+[ui-sdk-remix](https://github.com/lemol/ui-sdk-remix), which carries the
+behaviour (principle 2), and `@ui-sdk/core`, pinned to exactly the version
+ui-sdk-remix peers on. ui-sdk-remix is not on npm, so it is a Git specifier: a
+tag once it has one, a commit on its `main` until then. The proof kit in
+`proof/` follows `@lemol/proof`'s exact `effect` pin, but it is a private,
+dev-only workspace member, so nothing a consumer installs carries it.
 
 **Why.** Every other lemol repo pins `effect` to an exact version and must
 change it in lockstep with the others. These are presentation packages that do
@@ -103,6 +116,13 @@ freedom to version independently. The proof kit cannot stay out — its helper
 peers on `effect` — so it lives where the constraint stops at the repository:
 `test/git-consumer.test.ts` installs the package by git and checks that no
 `effect` follows it.
+
+ui-sdk-remix is a dependency rather than a peer because a consumer never
+imports it: it is how this package's components behave, not part of their
+interface. `@ui-sdk/core` is beside it because ui-sdk-remix peers on an exact
+core version, whose renderer contract may change in any beta, so this package
+is the one that chooses it. `test/package.test.ts` holds that list and the
+pin.
 
 ## 9. Themes are data; components are not forked
 

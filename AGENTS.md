@@ -15,7 +15,7 @@ specifier, and either imports a subpath.
   boundaries, structure, dependency rules, tooling, testing.
 - [docs/design-system.md](docs/design-system.md) — tokens, the contract,
   themes, cascade layers.
-- [docs/interactivity.md](docs/interactivity.md) — the native-first ladder, the
+- [docs/interactivity.md](docs/interactivity.md) — the platform-first ladder, the
   command protocol, the browser baseline.
 - [docs/motion.md](docs/motion.md) — motion tokens, native entry/exit, reduced
   motion, view transitions.
@@ -56,8 +56,11 @@ bun run playground    # the catalogue
   declares its own `--ui-*` tokens beside itself, defaulting to a primitive;
   one styled from structural keywords and primitives alone declares none. A
   skin is a set of token values, never a forked component.
-- **Native first, then `@remix-run/ui`, then hand-written.** Check the ladder in
-  [interactivity.md](docs/interactivity.md) before writing DOM code.
+- **The platform, then ui-sdk-remix, then its primitives.** Use the platform
+  when possible; take behaviour from ui-sdk-remix's mixin parts and keep the
+  style here. Check the ladder in [interactivity.md](docs/interactivity.md)
+  before writing DOM code. The migration onto it is in
+  `docs/superpowers/specs/2026-12-04-ui-remix-on-ui-sdk-remix-design.md`.
 - **One installable package.** Everything ships as `@lemol/ui` from the
   repository root, because a Bun git dependency always installs a repository's
   root package. So a cross-layer import inside `src/` is relative, and goes
@@ -81,9 +84,10 @@ bun run playground    # the catalogue
 - **No build step.** The package ships TypeScript from `src/`. Browser assets are
   the Remix asset server's job, configured in `remix.json`. Do not add a
   bundler.
-- **No Effect in the shipped package.** `remix` is its only peer dependency.
-  Only the dev-only proof kit in `proof/` takes `effect`, at `@lemol/proof`'s
-  pin.
+- **Dependencies: remix, ui-sdk-remix, never Effect.** `remix` is the only
+  peer. `ui-sdk-remix` and `@ui-sdk/core` (at exactly ui-sdk-remix's peer pin)
+  are the only dependencies, and only `src/remix` imports them. Only the
+  dev-only proof kit in `proof/` takes `effect`, at `@lemol/proof`'s pin.
 - **Blank lines carry structure.** Separate value consts from function
   consts; leave a blank line after a multi-line const, between consts and
   a following call, around every `if`, loop, `switch` and `try`, and before

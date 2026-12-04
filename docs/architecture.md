@@ -135,13 +135,16 @@ must NOT import:  node:*, bun, bun:*, effect,
                   remix/router, remix/routes, remix/assets, remix/spa
 
 may import:       design   nothing
-                  remix    remix/component, remix/component/*, ../design
+                  remix    remix/component, remix/component/*, ../design,
+                           ui-sdk-remix/*, @ui-sdk/core, @ui-sdk/core/*
                   mini     remix/component, remix/component/*, ../design, ../remix
 ```
 
 The deny list is the SPA floor and applies to all three. The allow list is the
 graph above it: `design` reaches for no renderer, which is the rule that keeps
-it reusable. A sibling layer is reached only where the exports map publishes it
+it reusable. Only `remix` reaches ui-sdk-remix, and only through a
+component's own entry: its bare barrel is not on the list, so a component
+cannot pull every primitive into the page. A sibling layer is reached only where the exports map publishes it
 — `../design/index.ts`, `../design/css/index.ts`, `../remix/index.ts` — and
 never at some other file inside it, so `package.json` still records every edge
 in the graph, as it did when the edges were `dependencies`. A test file beside
@@ -187,7 +190,8 @@ in `remix.json`. **No bundler for the package at all** — see
 **Browser reachability is admitted by path, not by package.** The playground
 reaches the package source at `../../src/**` for the compat shim, the runtime
 and the demos, and `apps/playground/remix.json` admits exactly that path,
-leaving `allowPackages` at `remix` alone — so the app's own controllers,
+leaving `allowPackages` at the packages that source imports — `remix`,
+`ui-sdk-remix` and `@ui-sdk/core` — — so the app's own controllers,
 router, document and pages stay unreachable, and the allow-list never becomes
 a deny-list chasing them.
 

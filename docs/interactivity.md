@@ -1,32 +1,41 @@
 # Interactivity
 
-The platform carries the behaviour. Six behaviours in the whole library need
-hand-written client JavaScript, and everything else is native HTML plus, where
-the need exceeds the platform, an `@remix-run/ui` primitive layered over it.
+Use the platform when possible; where it falls short, the behaviour comes from
+ui-sdk-remix and the style stays here. A page no longer has to work before
+client JavaScript (principle 3, changed 2026-12-04).
+
+The components are moving onto ui-sdk-remix one step at a time, in the order
+[2026-12-04-ui-remix-on-ui-sdk-remix-design.md](superpowers/specs/2026-12-04-ui-remix-on-ui-sdk-remix-design.md)
+gives. Until a component's step lands, it is still built as the rest of this
+document describes: native HTML, Invoker Commands and the six hand-written
+behaviours.
 
 ## The ladder
 
 Work down it in order. Stop at the first step that covers the need.
 
-1. **Native platform.** Zero client code.
-2. **`@remix-run/ui/*` primitives**, layered *over* the native element — the native
-   popover opens with no JS, the primitive enhances keyboard behaviour after
-   hydration.
-3. **Hand-written.** Only where neither covers it.
+1. **Native platform**, where it covers the need outright: a link, a form, a
+   `<button>`, `<meter>`, `<progress>`, a native input under a form control.
+2. **ui-sdk-remix.** Its mixin parts (`menu.trigger()`, `menu.item()`) on
+   elements written here, styled by this package's `css()` blocks from the
+   state attributes they set (`data-state`, `aria-expanded`, `data-checked`).
+   Never its components, and never `@ui-sdk/core/web.css`, whose `--ui-*`
+   theme collides with this package's contract.
+3. **Built from ui-sdk-remix's primitives**, where it lacks a behaviour:
+   upstream in ui-sdk-remix when the behaviour is generic, here only when it
+   belongs to this design.
+4. **Hand-written.** Only where none of that covers it.
 
-`@remix-run/ui` ships headless `accordion`, `anchor`, `animation`, `combobox`,
-`listbox`, `menu`, `popover`, `select`, `tabs` and `toggle` subpaths. Check what
-is there before writing anything. It is a separate package from `remix`,
-versioned in the unstable v0.x range, so the first primitive used here also
-adds it as a peer dependency, to the boundary allow-list and to each app's
-`allowPackages`.
+ui-sdk-remix publishes one entry per component (`ui-sdk-remix/menu`); import
+from those, never its barrel, so a page loads only what it draws. Its docs ship
+in the package as `docs/llms.txt` and `docs/components/<component>.md`.
 
 ## What the platform does unaided
 
 | Need | Mechanism | Client JS |
 | --- | --- | --- |
 | Modal | `<dialog>` + `command="show-modal"` / `"close"` / `"request-close"` | none¹ |
-| Menu, dropdown, popover | `popover` + `command="toggle-popover"` | none¹ |
+| Dropdown, popover | `popover` + `command="toggle-popover"` | none¹ |
 | Placement | `anchor-name` / `position-anchor` / `position-area` | none, `@supports` fallback |
 | Light dismiss, top layer, focus trap, Esc | `popover` / `showModal()` | none |
 | Disclosure | `<details>` / `<summary>` | none |
@@ -36,11 +45,11 @@ adds it as a peer dependency, to the boundary allow-list and to each app's
 | Tabs | route links with `aria-current` — these are server-rendered apps | none |
 | Tab bar | route links with `aria-current`, and a `popovertarget` button for *More* | none |
 | App bar | a link one level up, the rest the page's own controls | none |
-| Menu keyboard model | planned — `@remix-run/ui/menu` over a native popover | on hydration |
-| Combobox | planned — `@remix-run/ui/combobox` over a native `<select>` | on hydration |
+| Menu | ui-sdk-remix's `menu`, as two client entries | on hydration |
+| Combobox | planned — ui-sdk-remix's `combobox` | on hydration |
 
 ¹ plus the compat shim below.
-No component in `src/` uses `@remix-run/ui` yet.
+Nothing in `src/` uses `@remix-run/ui`; ui-sdk-remix took its place.
 
 ## The command protocol
 
@@ -153,10 +162,10 @@ statically placed popover.
 
 ## Adding a behaviour
 
-1. **Design the markup first.** Ask what the feature does with no client
-   JavaScript. If the answer is "nothing", walk back down the ladder — start
-   from a link, a form, a `<details>`, or a `popover`.
-2. **Check native HTML, then `@remix-run/ui/*`.** Only then write code.
+1. **Design the markup first.** Ask whether a link or a form already does it.
+2. **Check native HTML, then ui-sdk-remix's entries and its docs.** A generic
+   behaviour it lacks goes upstream, built from its primitives. Only then
+   write code here.
 3. If it is document-wide, give it a `--` command and handle it in the existing
    capture-phase listener. Do not add a second listener.
 4. If it has real logic, export that as a pure function and test it directly.

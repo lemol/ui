@@ -1,0 +1,209 @@
+# ui-remix on ui-sdk-remix: behaviour from there, style from here
+
+Date: 2026-12-04
+Status: step 1, the Menu spike, done — see *What the Menu spike found*; step 2 is next
+
+## The decision
+
+`@lemol/ui/remix` takes its interactive behaviour from
+[ui-sdk-remix](https://github.com/lemol/ui-sdk-remix) and keeps everything
+that makes it look like itself: elements, `css()` blocks, the `--ui-*` token
+contract, motion tokens. ui-sdk-remix owns state, keyboard, focus, ARIA,
+dismissal and form wiring. Where it lacks a behaviour one of our components
+needs, the behaviour is built from its primitives — upstream in ui-sdk-remix
+when it is generic, here only when it is specific to this design.
+
+It replaces two rules:
+
+- **"A page works before client JavaScript" is dropped.** It becomes "use the
+  platform when possible": a native element or attribute still wins where it
+  covers the need outright (a `<button>`, a link, `<meter>`, `<progress>`, a
+  native input under a form control), but a component may need hydration to
+  work, and an interactive one usually will.
+- **The ladder's second rung is ui-sdk-remix, not `@remix-run/ui`.** No
+  component used `@remix-run/ui`. ui-sdk-remix covers far more of the
+  catalogue (menu, combobox, select, command, toast, tabs, field, slider, date
+  picker, tree, preferences) and is shaped the same way: a `Context`, a mixin
+  per part on an element the app writes, changes as bubbling DOM events.
+
+### Why
+
+The native-first design reached its limit where the platform stops: `Menu`
+and `FacetFilter` have no arrow keys or typeahead, `CommandPalette` and
+`LiveForm` are hand-written, and a combobox, select, slider or date picker
+had no path at all short of hand-writing each. Holding pages working without
+JavaScript was what kept those out, and the apps this package serves all run
+the client anyway.
+
+ui-sdk-remix fits the part we keep. Its parts are unstyled, carry
+`data-slot`, and expose state as attributes (`data-state`, `data-open`,
+`aria-expanded`, `data-checked`), which `css()` selectors read with no render
+and before hydration. That is the same mechanism our blocks already use on
+`[open]`, `:popover-open` and `:checked`, so the token contract and
+principle 1 survive unchanged. Core also moves popups into the browser's top
+layer itself, so overlays still rest on the platform for stacking and
+light dismiss.
+
+## How a component is built
+
+1. Take the **mixin namespace**, never ui-sdk-remix's own components:
+   `menu.trigger()`, `menu.content()`, `menu.item()` on elements written
+   here. We own the tag, the markup and the class; the mixin owns the rest.
+2. Style from **state attributes**, in the component's own `css()` blocks,
+   reading only its own tokens. `[data-state="open"]` replaces
+   `:popover-open`; `[aria-checked="true"]` replaces `:checked` where the
+   control is no longer a native input.
+3. **Motion stays tokenised.** Core waits for an exit animation before it
+   unmounts (`onOpenChangeComplete` runs "after any animation"), so entry and
+   exit move from `@starting-style` on `[open]` to the state attributes core
+   writes. The spike confirms which attributes and whether
+   `@starting-style` still applies.
+4. **Never load `@ui-sdk/core/web.css`.** Its theme is written in `--ui-*`
+   custom properties, the namespace of our own contract: loaded beside a
+   theme, its `--ui-radius` and ours would fight. A test greps for it.
+
+### The factories stay
+
+`overlay()`, `popover()` and `menu()` keep their shape. Consumers call them
+from about 160 files, and one takes `@lemol/ui` from its working tree rather
+than a release, so the public API is the migration's fixed point and the
+inside is what moves.
+
+A factory now creates a ui-sdk **controller** where it used to mint a
+`commandfor` pair. `Trigger` and the surface take the same controller, which
+is how ui-sdk connects a part rendered outside its `Context`. That keeps the
+rule principle 6 states — no hand-written id — and the one-name-per-page rule
+the factories already had: a controller holds a single attached instance.
+
+A controller is safe at module scope, where factories are called. It is a
+proxy that attaches in the browser only, so server renders share nothing
+through it; until its root is in the page, a part renders plainly.
+
+## Costs, stated
+
+- **Hydration.** An interactive component works once the page hydrates it,
+  and not before. The spike settled who writes the islands: this package
+  does. A factory's halves are client entries of their own, so a consumer
+  writes none; its page needs only a browser entry that runs `run()`, and an
+  asset server that serves `@lemol/ui`, `ui-sdk-remix` and `@ui-sdk/core`.
+- **Dependencies.** `remix` stays the only peer. `ui-sdk-remix` and
+  `@ui-sdk/core` become **dependencies**: consumers never import them, and
+  core's renderer contract may change in any beta, so the pin is this
+  package's to move. `@ui-sdk/core` is pinned to exactly the version
+  ui-sdk-remix peers on, and `test/package.test.ts` holds the two together.
+  ui-sdk-remix is not on npm, so it is a Git specifier: a commit on its
+  `main` until it is tagged, then a tag (principle 8).
+- **Bytes.** Core ships to the browser. Per-component entries
+  (`ui-sdk-remix/menu`) keep it to what a page uses; the barrel rule this
+  package already has for its own entry points applies to theirs.
+
+## The catalogue
+
+| Component | Becomes | Notes |
+| --- | --- | --- |
+| `Menu` / `menu()` | `menu` | Step 1, the spike. Gains arrow keys, typeahead, submenus, checkbox and radio items. |
+| `Popover` / `popover()` | `popover` | Sheets via core's `presentation: "auto"`. |
+| `Dialog` / `overlay()` | `dialog`, `alertDialog` | Gains a cancelable `onOpenChange`, so a dirty-form guard becomes possible. |
+| Sheets | core's sheet presentation, `drawer` | `sheet/sheet.ts` shrinks to styling. |
+| `FacetFilter` | `menu` (radio/checkbox items) | Choices stay links where they navigate. |
+| `Disclosure` / `Accordion` | `collapsible`, `accordion` | The panel can animate, which `<details>` could not. |
+| `Tabs` | `tabs` | In-page tabs become possible; route-link tabs stay links. |
+| `TabBar` | unchanged | Route links. |
+| `Field` | `field` + `input`, `textarea`, `select` | Validation messages from `field.error({ match })`. |
+| `Checkbox`, `Radio`, `Switch` | `checkbox`, `radio`, `switch` | Each keeps its hidden native input for forms. |
+| `SegmentedControl` | `segmented-control` | |
+| `Toaster` / `toast()` | `toast` | Retires `--dismiss-toast`. |
+| `CommandPalette` | `command` | Retires `--palette`. |
+| `SchemeToggle`, `DensityToggle` | `preferences` + `toggle` | Retires `--set-scheme`, `--toggle-density` and, if nothing else needs it, `bootScript`'s attribute restore. |
+| `CopyButton`, `LiveForm` | unchanged for now | `--copy`, `--live-submit` stay on the runtime until a mixin replaces them. |
+| `Button`, `LinkButton`, `Pagination`, `Breadcrumbs`, `Meter`, `Progress`, layout, type, `Kbd`, `Badge`, `Callout`, `Table`, `Spinner`, `Skeleton`, `AppBar`, `Shortcut`, `ThemeStyle` | unchanged | The platform covers them. |
+
+The compat shim and the capture-phase runtime stay while any
+`command`/`commandfor` pair or `--` command remains, and are deleted with the
+last one. Principles 5 and 6 are rewritten then, not before.
+
+## Order
+
+Each step is one change that leaves `bun run check` green here and every
+consumer's checks green against it, updating a consumer's call sites in the
+same step wherever the API moves.
+
+1. **Spike: `Menu`.** Done; its answers are above. (The dependency, the
+   boundary allow-list and the playground's `allowPackages` landed with this
+   record.) Rebuild `menu()` on `menu` with a
+   controller. Answer: the motion attributes, the server markup a factory's
+   trigger renders outside its root, and what a consumer's page needs to
+   hydrate it. Revise this record with the answers.
+2. `Popover`, then `Dialog` and `overlay()`, then sheets.
+3. `FacetFilter`.
+4. `Disclosure` / `Accordion`, `Tabs`.
+5. `Field`, then `Checkbox`, `Radio`, `Switch`, `SegmentedControl`.
+6. `Toaster`, `CommandPalette`.
+7. `SchemeToggle`, `DensityToggle`; then retire what is left of the runtime
+   and the compat shim, and rewrite principles 5 and 6.
+
+## What the Menu spike found
+
+`menu()` was rebuilt on `ui-sdk-remix/menu` on 2026-12-04, with the public
+shape unchanged except as noted. In Chromium it opens from its trigger into
+the top layer, walks its rows by arrow key and by letter, reaches a disabled
+row, follows a link row from the keyboard, closes on Escape and returns focus
+to the trigger, with no page error. `test/browser/menu.browser.test.ts` holds
+that.
+
+1. **A factory's halves are two client entries that meet through a
+   controller.** `Trigger` and `List` render `MenuTriggerEntry` and
+   `MenuListEntry`, each given the factory's `name`. The module keeps one
+   controller per name; both entries import the module, a browser loads it
+   once, and so both reach the same controller. This is the pattern Remix's
+   interactivity guide gives for sibling entries. It is the shape for
+   `popover()` and `overlay()` too.
+2. **Only `css()` crosses into a client entry.** An entry's props are
+   serialised, and the browser throws on a serialised mixin that is not
+   `css()` (`unserializableMixin` in the frame runtime). Children are props,
+   so a row cannot attach `menu.item()` on the server. Instead `MenuItem`
+   marks its element (`data-ui-menu-item`) and `List`, re-rendering in the
+   browser, adds the mixin to each marked host element. Consequences: the
+   entry halves take no `mix` (their prop types now refuse one), `MenuItem`'s
+   `mix` takes `css()` only, and a row holding behaviour of its own — a
+   dialog's trigger inside a menu, say — must be a client entry itself. That
+   last case is untested; `overlay()`'s step tests it.
+3. **A copied element must keep `mix` flat.** Remix flattens `mix` when JSX
+   makes an element; an element copied by spread skips that, and a nested
+   array fails with "Invalid mix prop".
+4. **Motion maps cleanly.** Core sets `data-starting-style` and
+   `data-ending-style` for one transition each and waits for the exit before
+   it hides the element, so entry and exit are two selectors over the same
+   tokens, with no `@starting-style` and no `allow-discrete`.
+5. **Core owns placement.** It writes `position`, `inset`, `left` and `top`
+   inline, flips on collision and sets `--anchor-width` and
+   `--available-height` for CSS to read. `--ui-popover-anchor-gap` and
+   `--ui-popover-position-area` no longer reach a menu: the gap is core's
+   `sideOffset`, a number in pixels, which a token cannot set. Popover's step
+   decides between reading the token at open and asking upstream to take a
+   CSS length.
+6. **A server-written `disabled` outlives hydration.** It kept core from
+   focusing a disabled row. Rows are `aria-disabled` instead, which is what a
+   menu's disabled rows should be anyway.
+7. **A trigger outside its root renders plainly on the server**, with no
+   `aria-haspopup` until it hydrates, as ui-sdk-remix documents.
+8. **Sheets are not covered.** Core's sheet is a drawer with its own swipe
+   and viewport part. Until the sheets step styles it, a menu stays a popover
+   at every width: a regression on narrow screens.
+9. **Upstream, found on the way.** ui-sdk-remix did not compile under this
+   repository's `exactOptionalPropertyTypes` (62 errors). It ships TypeScript
+   source, so every strict consumer type-checks it with its own flags. Fixed
+   upstream in `d61a4ba`, which turns the flag on in its own tsconfig so it
+   stays fixed, and which this package now pins. Separately,
+   items that do attach `menu.item()` on the server all get the same id
+   (`…-item-ui-sdk-ssr-mixin`); the rows here do not, but a part that renders
+   on the server will.
+
+## Tests
+
+Server-render tests stay, one per component, and still check the token
+contract. Browser tests stop being "only the runtime behaviours": each
+migrated component gets one smoke test that it opens, moves focus and closes
+in the playground, proving the wiring. ui-sdk-remix tests the behaviour
+itself. The playground's `?nojs` switch goes once nothing is meant to work
+without JavaScript; `?compat` goes with the shim.

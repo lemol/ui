@@ -7,7 +7,7 @@ How the layers of `@lemol/ui` fit together, and why they are the way they are.
 | The rules every layer follows, and the reason for each | [principles.md](principles.md) |
 | The shipping shape, layer boundaries, and the dependency rules | [architecture.md](architecture.md) |
 | The token layer: schema, the component-token contract, themes, variants | [design-system.md](design-system.md) |
-| Behaviour: the native-first ladder, the command protocol, the baseline | [interactivity.md](interactivity.md) |
+| Behaviour: the platform-first ladder, the command protocol, the baseline | [interactivity.md](interactivity.md) |
 | Motion: tokens, native entry/exit, reduced motion, view transitions | [motion.md](motion.md) |
 
 Layer specifics live in each `src/<layer>/README.md`. The component catalogue is

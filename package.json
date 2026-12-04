@@ -29,6 +29,10 @@
     "test:git-consumer": "bun test test/git-consumer.test.ts",
     "playground": "bun --filter @lemol/ui-playground dev"
   },
+  "dependencies": {
+    "@ui-sdk/core": "0.1.0-beta.23",
+    "ui-sdk-remix": "git+https://github.com/lemol/ui-sdk-remix.git#d61a4ba9f79f599a2b4e68c26a06c3b59ca4d157"
+  },
   "devDependencies": {
     "@playwright/cli": "^0.1.21",
     "@stylistic/eslint-plugin": "^5.10.0",

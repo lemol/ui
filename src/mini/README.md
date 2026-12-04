@@ -66,7 +66,8 @@ structurally and a real `ScriptEntry` satisfies it.
   check then passes on a token name that no longer exists, surfacing as an
   unstyled control instead of a compiler error. `theme.test.ts` pins this with a
   `@ts-expect-error` whose directive goes unused the day it stops working.
-- **No build step, and `remix` is the only peer.**
+- **No build step, and `remix` is the only peer.** Behaviour comes from the
+  `remix` layer's components; nothing here imports ui-sdk-remix.
 
 ## Reading
 

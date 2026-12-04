@@ -69,8 +69,9 @@ bun run playground    # the catalogue
   `test/git-consumer.test.ts` proves the shape installs.
 - **SPA-safe.** Nothing under `src/` may import `node:*`, `bun`, `effect`, or
   any server-side `remix/*` entry. `test/boundaries.test.ts` enforces it.
-- **One delegated, capturing listener.** Behaviours use `--` custom commands
-  read by a single `command` listener on `document`, registered with `true`.
+- **One delegated, capturing listener.** What ui-sdk-remix does not cover
+  uses `--` custom commands read by a single `command` listener on
+  `document`, registered with `true`.
   `CommandEvent` does not bubble, and a non-delegated listener dies on the
   first frame navigation.
 - **Never hand-write an overlay's name twice.** Its halves meet by name; use

@@ -66,8 +66,12 @@ turns it into a property the build checks.
 
 ## 5. One delegated, capturing listener
 
-Behaviours use custom commands in the `--` namespace, read by a single
-`command` listener on `document`, registered in the **capture** phase.
+Behaviour is ui-sdk-remix's, in client entries. What it does not cover —
+`--copy`, `--live-submit`, `--set-scheme`, `--toggle-density` — uses custom
+commands in the `--` namespace, read by a single `command` listener on
+`document`, registered in the **capture** phase. The same holds for the
+library's own attribute behaviours (`data-ui-opens`, `data-ui-closes`): one
+delegated, capturing listener each.
 
 **Why.** Two separate traps. `CommandEvent` does not bubble, so a listener
 attached the ordinary way never fires — but capture descends window → target,
@@ -77,11 +81,13 @@ frame navigation.
 
 See [interactivity.md](interactivity.md).
 
-## 6. Never hand-write an id that can fail silently
+## 6. Never hand-write a name or an id that can fail silently
 
-A mismatched `commandfor` produces no error, no event, and no console warning —
-just a dead click. Use the `overlay()` factory so a trigger and its target
-cannot drift apart.
+An overlay's halves meet by name, and a mismatched name — like a mismatched
+`commandfor` — produces no error, no event, and no console warning: just a
+dead click. Use the factory — `overlay()`, `popover()`, `menu()` — so a
+trigger and its surface take the name once and cannot drift apart. What still
+uses `commandfor` mints the pair through an `Invocation`.
 
 **Why.** Silent failure is worse than a thrown exception. A typo that raises
 gets fixed in a minute; a typo that does nothing gets shipped and then gets

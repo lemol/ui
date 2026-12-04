@@ -322,6 +322,21 @@ later step can still move one where its gain is named.
 3. **`--dismiss-toast` is gone**, and with it `constants.ts`; the one-shot
    timer moved to `timer.ts` for `--copy`, its last user.
 
+## Step 7: the toggles stay on the runtime, for now
+
+ui-sdk-remix's `preferences` keeps a colour scheme on `data-color-scheme`,
+with `"system"` as a third written value, and restores it with an inline
+script of its own. This package's contract is `data-scheme`, light or dark,
+absent for the system's, restored by `bootScript` before first paint, and
+every document shell and app reads it. Moving `SchemeToggle` onto
+`preferences` would change that design-wide contract to replace a ten-line
+handler; `DensityToggle` would write `"comfortable"`, a state the schema
+says is absent. And the runtime and the compat shim stay regardless, for
+`CopyButton` and `LiveForm`, so the step could not retire them. So
+`--set-scheme` and `--toggle-density` stay, and principles 5 and 6 are
+rewritten to say the runtime is what is left: those two, `--copy` and
+`--live-submit`.
+
 ## Tests
 
 Server-render tests stay, one per component, and still check the token

@@ -9,7 +9,7 @@ import {
 import { css } from "../css.ts"
 import { flattening } from "../flattening.ts"
 import { Heading } from "../heading/heading.tsx"
-import { controllerFor, overlayAttribute } from "../overlays.ts"
+import { controllerFor, type Crossing, overlayAttribute } from "../overlays.ts"
 import { sheetLook } from "../sheet/sheet.ts"
 
 const duration = "var(--ui-dialog-transition-duration)"
@@ -145,13 +145,6 @@ export const dialogLooks = {
 /** The controller the halves of the dialog named `name` share. */
 export const dialogControllerOf = (name: string): DialogController =>
   controllerFor("dialog", name, () => createDialogController())
-
-/**
- * `mix` as it crosses, typed opaque: on a server page a `css()` descriptor
- * serialises and any other mixin arrives as a stand-in that throws; rendered
- * by client code, the parent hands the real value over.
- */
-export type Crossing = { readonly crossing: true }
 
 export interface DialogEntryProps {
   name: string

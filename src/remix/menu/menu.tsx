@@ -8,7 +8,7 @@ import {
 import { Button, type ButtonProps } from "../button/button.tsx"
 import { css } from "../css.ts"
 import { flattening } from "../flattening.ts"
-import { controllerFor, overlayAttribute } from "../overlays.ts"
+import { controllerFor, type Crossing, overlayAttribute } from "../overlays.ts"
 import { sheetLook } from "../sheet/sheet.ts"
 
 /**
@@ -150,12 +150,10 @@ const withItems = (node: RemixNode, count: { next: number }): RemixNode => {
 }
 
 /**
- * A `Button`'s props, less `invoke`, which a menu's trigger has no use for,
- * and `mix`: the trigger is a client entry, and an entry's props cross to the
- * browser serialised, which a mixin does not survive. Set `--ui-btn-*` to
- * restyle it.
+ * A `Button`'s props, less `invoke`, which a menu's trigger has no use for.
+ * `mix` takes `css()` on a server page, and anything in client code.
  */
-export type MenuTriggerProps = Omit<ButtonProps, "invoke" | "mix">
+export type MenuTriggerProps = Omit<ButtonProps, "invoke">
 
 /** No `mix`, for the reason `MenuTriggerProps` gives: set `--ui-popover-*`. */
 export interface MenuListProps {
@@ -179,15 +177,20 @@ interface Named {
   name: string
 }
 
+interface TriggerEntryProps extends Omit<MenuTriggerProps, "mix" | "name"> {
+  name: string
+  mix?: Crossing | undefined
+}
+
 /** The trigger's client entry. A `Button`, so it reads `--ui-btn-*`. */
 export const MenuTriggerEntry = clientEntry(
   import.meta.url,
-  function MenuTriggerEntry(handle: Handle<MenuTriggerProps & Named>) {
+  function MenuTriggerEntry(handle: Handle<TriggerEntryProps>) {
     return () => {
-      const { name, ...button } = handle.props
+      const { name, mix, ...button } = handle.props
       const trigger = menuParts.trigger({ controller: controllerOf(name) })
 
-      return <Button {...button} mix={trigger} />
+      return <Button {...button} mix={[mix as MixInput<HTMLButtonElement> | undefined, trigger]} />
     }
   },
 )
@@ -232,7 +235,11 @@ export const MenuListEntry = clientEntry(
  */
 export function menu(name: string): Menu {
   function Trigger(handle: Handle<MenuTriggerProps>) {
-    return () => <MenuTriggerEntry {...handle.props} name={name} />
+    return () => {
+      const { mix, ...button } = handle.props
+
+      return <MenuTriggerEntry {...button} mix={mix as Crossing | undefined} name={name} />
+    }
   }
 
   function List(handle: Handle<MenuListProps>) {

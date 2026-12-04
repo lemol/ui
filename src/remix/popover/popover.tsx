@@ -8,7 +8,7 @@ import {
 import { Button, type ButtonProps } from "../button/button.tsx"
 import { css } from "../css.ts"
 import { flattening } from "../flattening.ts"
-import { controllerFor, overlayAttribute } from "../overlays.ts"
+import { controllerFor, type Crossing, overlayAttribute } from "../overlays.ts"
 import { sheetLook } from "../sheet/sheet.ts"
 
 const duration = "var(--ui-popover-transition-duration)"
@@ -50,10 +50,9 @@ export const popoverSurfaceStyle = css({
 
 /**
  * A `Button`'s props, less `invoke`, which a popover's trigger has no use
- * for, and `mix`: the trigger is a client entry, whose props cross to the
- * browser serialised, which a mixin does not survive. Set `--ui-btn-*`.
+ * for. `mix` takes `css()` on a server page, and anything in client code.
  */
-export type PopoverTriggerProps = Omit<ButtonProps, "invoke" | "mix">
+export type PopoverTriggerProps = Omit<ButtonProps, "invoke">
 
 /**
  * `mix` takes `css()` only: the surface is a client entry, and a row of its
@@ -86,27 +85,27 @@ interface Named {
 const controllerOf = (name: string): PopoverController =>
   controllerFor("popover", name, () => createPopoverController())
 
+interface TriggerEntryProps extends Omit<PopoverTriggerProps, "mix" | "name"> {
+  name: string
+  mix?: Crossing | undefined
+}
+
 /** The trigger's client entry. A `Button`, so it reads `--ui-btn-*`. */
 export const PopoverTriggerEntry = clientEntry(
   import.meta.url,
-  function PopoverTriggerEntry(handle: Handle<PopoverTriggerProps & Named>) {
+  function PopoverTriggerEntry(handle: Handle<TriggerEntryProps>) {
     return () => {
-      const { name, ...button } = handle.props
+      const { name, mix, ...button } = handle.props
+      const trigger = popoverParts.trigger({ controller: controllerOf(name) })
 
-      return <Button {...button} mix={popoverParts.trigger({ controller: controllerOf(name) })} />
+      return <Button {...button} mix={[mix as MixInput<HTMLButtonElement> | undefined, trigger]} />
     }
   },
 )
 
-/**
- * `mix` as it crosses, typed opaque: a `css()` descriptor serialises; any
- * other mixin arrives as a stand-in that throws when the surface renders.
- */
-type CrossingMix = { readonly crossing: "css" }
-
 interface SurfaceEntryProps extends Named {
   presentation: "auto" | "popover"
-  mix?: CrossingMix | undefined
+  mix?: Crossing | undefined
   children?: RemixNode | undefined
 }
 
@@ -161,7 +160,11 @@ export function popover(name: string, options: PopoverOptions = {}): Popover {
   const presentation = options.sheet === true ? "auto" : "popover"
 
   function Trigger(handle: Handle<PopoverTriggerProps>) {
-    return () => <PopoverTriggerEntry {...handle.props} name={name} />
+    return () => {
+      const { mix, ...button } = handle.props
+
+      return <PopoverTriggerEntry {...button} mix={mix as Crossing | undefined} name={name} />
+    }
   }
 
   function Surface(handle: Handle<PopoverSurfaceProps>) {
@@ -170,7 +173,7 @@ export function popover(name: string, options: PopoverOptions = {}): Popover {
 
       return (
         <PopoverSurfaceEntry
-          mix={mix as CrossingMix | undefined}
+          mix={mix as Crossing | undefined}
           name={name}
           presentation={presentation}
         >

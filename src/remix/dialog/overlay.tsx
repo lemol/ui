@@ -1,8 +1,8 @@
 import { clientEntry, type Handle, type MixInput, type RemixNode } from "remix/component"
 import { dialog as dialogParts } from "ui-sdk-remix/dialog"
 import { Button, type ButtonProps } from "../button/button.tsx"
-import { closesAttribute, opensAttribute } from "../overlays.ts"
-import { type Crossing, DialogEntry, dialogControllerOf } from "./dialog.tsx"
+import { closesAttribute, type Crossing, opensAttribute } from "../overlays.ts"
+import { DialogEntry, dialogControllerOf } from "./dialog.tsx"
 
 /**
  * A trigger and a close button are Buttons; only `invoke` is the factory's.

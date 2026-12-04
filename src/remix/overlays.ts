@@ -14,6 +14,15 @@
  * the other.
  */
 
+/**
+ * A prop as it crosses into a library entry, typed opaque so the entry's
+ * serialisable-props check accepts it. On a server page a `css()` descriptor
+ * serialises and anything else — another mixin, a function — arrives as a
+ * stand-in or not at all; rendered by client code, the parent hands the real
+ * value over. Each factory's wrapper casts to it, and its entry back.
+ */
+export type Crossing = { readonly crossing: true }
+
 /** What every ui-sdk-remix popup controller offers. */
 export interface OverlayController {
   isOpen: () => boolean
@@ -56,9 +65,15 @@ export const controllerFor = <Controller extends OverlayController>(
   return existing.controller as Controller
 }
 
-/** Opens the overlay named `name`, if the page has drawn it. */
-export const openOverlay = (name: string): void => {
-  void controllers.get(name)?.controller.open()
+/** Opens the overlay named `name`. False when the page has not drawn it. */
+export const openOverlay = (name: string): boolean => {
+  const entry = controllers.get(name)
+
+  if (entry === undefined) return false
+
+  void entry.controller.open()
+
+  return true
 }
 
 /** Closes the overlay named `name`. False when it was not open. */
@@ -109,8 +124,10 @@ if (typeof document !== "undefined" && !(listening in document)) {
 
       const opener = event.target.closest(`[${opensAttribute}]`)
 
+      // An opener may be a GET form's submit, the page behind the overlay
+      // for a browser with no script: opened here, the form stays put.
       if (opener !== null && !opener.matches(":disabled")) {
-        openOverlay(opener.getAttribute(opensAttribute) ?? "")
+        if (openOverlay(opener.getAttribute(opensAttribute) ?? "")) event.preventDefault()
 
         return
       }

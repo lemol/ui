@@ -360,7 +360,14 @@ rewritten to say the runtime is what is left: those two, `--copy` and
    another. A new kind now replaces the old, and the server checks nothing.
 6. **A server page's row menus cost bytes.** Each surface's content crosses
    in `rmx-data` with its `css()` descriptors, so a table drawing one menu
-   per row repeats them per row. A consumer's page budget is where it shows.
+   per row repeats them per row. A consumer's page budget is where it shows:
+   a project's row menu crossed at 7.9 KB, its marks' data URIs on every
+   entry, and put its page 30 KB over budget. Marking the entries with an
+   attribute and drawing them from a rule on the table, which the server
+   renders and nothing carries across, brought it to 2.2 KB. A surface stays
+   in its place in the page, sheet or not, so such a rule reaches it;
+   ui-sdk-remix's `Portal` moves it to `document.body` only where there is
+   no top layer, below the baseline. The README says so beside `Surface`.
 
 ## Tests
 

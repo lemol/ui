@@ -425,8 +425,8 @@ outside-press dismissal, focus moved in and given back, the top layer and
 placement — and this component the look.
 
 `popover(name)` returns `{ Trigger, Surface }`, joined by the controller
-`overlays.ts` keeps for `name`, which must be unique on the page; a name
-asked to be two kinds of overlay throws. Both are **client entries**, so
+`overlays.ts` keeps for `name`, which must be unique on the page; another
+page may draw the name as another kind. Both are **client entries**, so
 both work on a server-rendered page. `Trigger` is a `Button` taking no
 `mix`. `Surface`'s `mix` takes `css()` only.
 
@@ -436,6 +436,15 @@ Anything with behaviour of its own — an `on()`, another overlay's trigger —
 loses it there. Rendered by a client entry of the consumer's own, the
 surface is rendered by client code and holds anything: Remix hands a nested
 entry its parent's real elements.
+
+Content that crosses costs bytes by what it says: a `css()` crosses with
+every rule it holds, on every element that carries it. A table with a menu
+per row repeats its rows' looks per row. Mark the rows with an attribute
+and draw them from a rule on an element the server renders around the
+surfaces — a table, a toolbar — which crosses nothing: the surface stays in
+its place in the page, a descendant of that element, even as a sheet.
+(ui-sdk-remix's `Portal` moves popups to `document.body` only in a browser
+with no top layer, which the baseline's Popover API floor rules out.)
 
 The surface is ui-sdk-remix's `PopoverContent` with this package's styles
 through `mix`, the one place a ui-sdk-remix component is used rather than a

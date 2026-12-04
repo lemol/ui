@@ -68,7 +68,7 @@ const panelStyle = css({
     position: "fixed",
     inset: "0",
     margin: "auto",
-    inlineSize: "fit-content",
+    inlineSize: "var(--ui-dialog-inline-size)",
     blockSize: "fit-content",
   },
   ...sheetLook("var(--ui-dialog-pad)"),

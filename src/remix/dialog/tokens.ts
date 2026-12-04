@@ -1,5 +1,5 @@
 /**
- * Dialog's contract. Twenty-six names, every default a primitive except the
+ * Dialog's contract. Twenty-seven names, every default a primitive except the
  * two literals `allowedLiterals` already holds for Button and Field.
  *
  * The four type tokens default to the body's own primitives, as the reset's
@@ -13,6 +13,12 @@
  * docs/design-system.md; the alternatives are a pseudo-element in the emitter
  * or a hard-coded colour here.
  *
+ * `inline-size` is the panel's width, `fit-content` by default and always
+ * capped by `max-inline-size`. A dialog that wants a steady width — a form
+ * that should not jump as its fields change — sets it through `mix`, as a
+ * custom property: `css({ "--ui-dialog-inline-size": "32rem" })`. A plain
+ * `inline-size` in `mix` loses to the panel's own centring rule.
+ *
  * `enter-offset` is how far the panel travels on entry, as a space step rather
  * than a literal: how much a dialog moves is a brand's decision.
  *
@@ -20,6 +26,7 @@
  * typographic contract every other heading reads.
  */
 export const dialogTokens = {
+  "ui-dialog-inline-size": "fit-content",
   "ui-dialog-max-inline-size": "var(--overlay-max)",
   "ui-dialog-inset": "var(--gutter)",
   "ui-dialog-bg": "var(--surface-raised)",

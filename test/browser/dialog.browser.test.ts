@@ -42,6 +42,31 @@ test("opens from its trigger, and closes from Close and Escape, giving focus bac
   })
 })
 
+/**
+ * A plain `inline-size` in `mix` loses to the panel's centring rule, so a
+ * dialog's width is a token. The demo's form dialog sets it to 32rem through
+ * `mix`, and the panel is that wide.
+ */
+test("takes its width from the inline-size token set through mix", async () => {
+  await withPage(async (page, baseUrl) => {
+    await page.goto(`${baseUrl}/c/dialog`)
+    await page.waitForSelector('button[aria-haspopup="dialog"][data-slot="dialog-trigger"]')
+    await page.getByRole("button", { name: "New task", exact: true }).click()
+    await page.waitForSelector(`${panel}[data-open]`)
+
+    const width = await page.evaluate(
+      (selector) => (document.querySelector(selector) as HTMLElement).offsetWidth,
+      panel,
+    )
+
+    const rem = await page.evaluate(() =>
+      Number.parseFloat(getComputedStyle(document.documentElement).fontSize),
+    )
+
+    expect(width).toBe(32 * rem)
+  })
+})
+
 test("opens from an opener inside a popover's content", async () => {
   await withPage(async (page, baseUrl) => {
     const errors: string[] = []

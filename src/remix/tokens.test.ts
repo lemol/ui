@@ -20,8 +20,18 @@ import { componentTokens } from "./tokens.ts"
  * - `bottom span-all` is where Popover opens against its trigger: a placement
  *   keyword, not a design value, a token so a menu can open toward the
  *   trigger's start edge without restating the property in a second block.
+ * - `fit-content` is a dialog's width: the panel is as wide as its content,
+ *   capped by `--ui-dialog-max-inline-size`. A sizing keyword with no
+ *   primitive to name, a token so a form dialog can ask for a fixed width.
  */
-const allowedLiterals = new Set(["transparent", "1px", "2px", "uppercase", "bottom span-all"])
+const allowedLiterals = new Set([
+  "transparent",
+  "1px",
+  "2px",
+  "uppercase",
+  "bottom span-all",
+  "fit-content",
+])
 
 const primitives = new Set<string>(primitiveNames)
 const entries = Object.entries(componentTokens)

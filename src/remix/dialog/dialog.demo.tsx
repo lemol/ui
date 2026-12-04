@@ -16,6 +16,9 @@ const label = css({
   marginBlockEnd: "var(--sp-2)",
 })
 
+/** A form dialog keeps one width as its fields change: the token, through `mix`. */
+const steady = css({ "--ui-dialog-inline-size": "32rem" })
+
 const NewTask = overlay("new-task")
 const More = popover("dialog-demo-more")
 
@@ -44,7 +47,7 @@ export function DialogDemo() {
           New task…
         </Button>
       </More.Surface>
-      <NewTask.Dialog title="New task">
+      <NewTask.Dialog mix={steady} title="New task">
         <form method="post">
           <Stack gap={4}>
             <Field label="Title" name="title" required />

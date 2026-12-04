@@ -56,14 +56,16 @@ one token and never touching the component:
 ```
 
 A default that cannot name a primitive is an exception, not a pattern, and the
-allow-list in `ui-remix/src/tokens.test.ts` holds every one: `1px` for
+allow-list in `src/remix/tokens.test.ts` holds every one: `1px` for
 `--ui-btn-border-width`, because `hairline` is a colour and there is no
 border-width primitive; `transparent` for the ghost tone, which keeps a ghost
 button the same size as a filled one; and `uppercase` for
 `--ui-eyebrow-transform`, because caps are taste rather than structure and a
 brand that sets things in sentence case must be able to say `none` instead of
-forking the component. Adding a fourth means editing that list and arguing for
-it.
+forking the component. The list says why each of the others is there:
+`2px`, a placement keyword for Popover, and `fit-content` for
+`--ui-dialog-inline-size`, a sizing keyword with no primitive behind it.
+Adding one means editing that list and arguing for it.
 
 **`::backdrop` does not see the contract below Chromium 122.** It inherits from
 its originating element only since Chromium 122, Safari 17.4 and Firefox 120;

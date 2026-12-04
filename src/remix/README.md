@@ -401,7 +401,12 @@ The panel sets its own text at the body's values: type, line height,
 the page's boxes but not out of its inheritance, so a dialog written beside
 its trigger in a menu item would otherwise take the item's `nowrap`.
 
-Twenty-six tokens in `dialog/tokens.ts`.
+Its width is `--ui-dialog-inline-size`, `fit-content` by default and capped
+by `--ui-dialog-max-inline-size`. To give one dialog a steady width, set the
+token through `mix` — `css({ "--ui-dialog-inline-size": "32rem" })` — not
+`inline-size`, which loses to the panel's centring rule.
+
+Twenty-seven tokens in `dialog/tokens.ts`.
 
 `overlay` is also published alone, as `@lemol/ui/remix/overlay`, for a client
 entry, with the calls that reach an overlay by name — `openOverlay`,
@@ -886,7 +891,7 @@ catalogue ships too: `Popover`, `Menu`, `Disclosure`/`Accordion`, `Table`,
 `ComponentTokenName`; the four layout components add nothing to it, which is
 what they exist to demonstrate, the three typographic ones add twenty-two
 between them, `Field` adds twenty-seven, `Badge` twenty-three, `Dialog`
-twenty-six, `Popover` thirteen, `Menu` eleven, `Disclosure` thirteen, `Table`
+twenty-seven, `Popover` thirteen, `Menu` eleven, `Disclosure` thirteen, `Table`
 twelve, `Toaster` thirty, `Checkbox` and `Radio` nine each, `Switch`
 eighteen, `SegmentedControl` fifteen, `Callout` twenty-four, `Meter` two
 (shared by `Progress`), `CommandPalette` twelve, `Breadcrumbs` eight,

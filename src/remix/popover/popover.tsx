@@ -71,6 +71,12 @@ export interface PopoverOptions {
    * best beside what it is about.
    */
   readonly sheet?: boolean | undefined
+  /**
+   * Where the surface lines up along its trigger's bottom edge: `"start"`
+   * under the trigger's start edge, `"end"` under its end — a menu on a
+   * row's trailing ⋯ — or `"center"`, the default.
+   */
+  readonly align?: "start" | "center" | "end" | undefined
 }
 
 export interface Popover {
@@ -105,6 +111,7 @@ export const PopoverTriggerEntry = clientEntry(
 
 interface SurfaceEntryProps extends Named {
   presentation: "auto" | "popover"
+  align?: "start" | "center" | "end" | undefined
   mix?: Crossing | undefined
   children?: RemixNode | undefined
 }
@@ -119,7 +126,7 @@ export const PopoverSurfaceEntry = clientEntry(
   import.meta.url,
   function PopoverSurfaceEntry(handle: Handle<SurfaceEntryProps>) {
     return () => {
-      const { name, presentation, mix, children } = handle.props
+      const { name, presentation, align, mix, children } = handle.props
 
       // Rendered down for another entry's props, which the browser replaces.
       if (flattening(handle)) return null
@@ -130,6 +137,7 @@ export const PopoverSurfaceEntry = clientEntry(
         <popoverParts.Context controller={controllerOf(name)} presentation={presentation}>
           <PopoverContent
             {...mark}
+            align={align ?? "center"}
             mix={[popoverSurfaceStyle, mix as MixInput<HTMLElement> | undefined]}
           >
             {children}
@@ -173,6 +181,7 @@ export function popover(name: string, options: PopoverOptions = {}): Popover {
 
       return (
         <PopoverSurfaceEntry
+          align={options.align}
           mix={mix as Crossing | undefined}
           name={name}
           presentation={presentation}

@@ -28,6 +28,32 @@ describe("popover", () => {
 
   // ui-sdk-remix's content component renders the surface only while it is
   // open, which is what lets it move the surface into a sheet's viewport.
+  it("renders the same on every server render: no request's root reaches the next", async () => {
+    const Leak = popover("leak-check")
+
+    const render = async () =>
+      /<button[^>]*>/.exec(
+        await renderToHtml(
+          <>
+            <Leak.Trigger>Go</Leak.Trigger>
+            <Leak.Surface>Hi</Leak.Surface>
+          </>,
+        ),
+      )?.[0]
+
+    const first = await render()
+
+    expect(await render()).toBe(first)
+    expect(first).not.toContain("data-slot")
+  })
+
+  it("lines its surface up as asked along the trigger's edge", async () => {
+    const Row = popover("row-actions", { align: "end" })
+    const html = await renderToHtml(<Row.Surface>Hi</Row.Surface>)
+
+    expect(html).toContain('"align":"end"')
+  })
+
   it("renders no surface while closed", async () => {
     const markup = markupOf(await renderToHtml(account()))
 

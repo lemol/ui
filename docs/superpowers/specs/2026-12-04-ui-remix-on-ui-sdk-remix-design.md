@@ -337,6 +337,27 @@ says is absent. And the runtime and the compat shim stay regardless, for
 rewritten to say the runtime is what is left: those two, `--copy` and
 `--live-submit`.
 
+## What the first consumer's migration found
+
+1. **A kept controller leaked across server renders.** A surface's root
+   attaches itself to its controller as it renders, so the first request's
+   root reached every later request's trigger, which then rendered
+   connected. On a server `controllerFor` now makes a fresh controller per
+   call and keeps only the name's kind.
+2. **An opener closes the overlay it sits in** before the dialog opens, and
+   leaves a link's modified click to the link.
+3. **`defaultOpen`** on a dialog, for a refused form the server answers with
+   its dialog open; **`align`** on `popover()`, for a menu on a row's
+   trailing ⋯; and the overlay calls published from `remix/overlay`, so a
+   client entry need not load the barrel for them.
+4. **Remix mints a random id per render** for each client entry
+   (`rmx:h:…`, the `rmx-data` keys) and ui-sdk-remix an id scope, so a
+   consumer that compared two renders' markup compares them with those ids
+   stripped.
+5. **A server page's row menus cost bytes.** Each surface's content crosses
+   in `rmx-data` with its `css()` descriptors, so a table drawing one menu
+   per row repeats them per row. A consumer's page budget is where it shows.
+
 ## Tests
 
 Server-render tests stay, one per component, and still check the token

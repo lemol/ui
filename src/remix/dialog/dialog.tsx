@@ -153,6 +153,8 @@ export interface DialogEntryProps {
   mix?: Crossing | undefined
   /** Client code only: a function does not cross from a server page. */
   onOpenChange?: Crossing | undefined
+  /** Opens it as the page hydrates. */
+  defaultOpen?: boolean | undefined
   children?: RemixNode | undefined
 }
 
@@ -164,7 +166,7 @@ export const DialogEntry = clientEntry(
   import.meta.url,
   function DialogEntry(handle: Handle<DialogEntryProps>) {
     return () => {
-      const { name, title, mix, onOpenChange, children } = handle.props
+      const { name, title, mix, onOpenChange, defaultOpen, children } = handle.props
 
       // Rendered down for another entry's props, which the browser replaces.
       if (flattening(handle)) return null
@@ -174,6 +176,7 @@ export const DialogEntry = clientEntry(
       return (
         <dialogParts.Context
           controller={dialogControllerOf(name)}
+          defaultOpen={defaultOpen === true}
           onOpenChange={changed === undefined ? undefined : (open: boolean) => changed(open)}
           presentation="auto"
         >

@@ -47,6 +47,31 @@ describe("overlay", () => {
     expect(markupOf(html)).toContain("disabled")
   })
 
+  it("opens as the page hydrates when asked, for a refused form's errors", async () => {
+    const Refused = overlay("refused")
+    const html = await renderToHtml(
+      <Refused.Dialog defaultOpen title="Try again">
+        <p>That name is taken.</p>
+      </Refused.Dialog>,
+    )
+
+    expect(html).toContain('"defaultOpen":true')
+  })
+
+  it("offers the calls that reach an overlay by name, from its own subpath", async () => {
+    const subpath = await import("./overlay.tsx")
+
+    for (const call of [
+      "openOverlay",
+      "closeOverlay",
+      "closeOverlayOf",
+      "closeSheets",
+      "anyOverlayOpen",
+    ]) {
+      expect(typeof (subpath as Record<string, unknown>)[call]).toBe("function")
+    }
+  })
+
   it("keeps two dialogs apart", async () => {
     const First = overlay("first")
     const Second = overlay("second")

@@ -19,6 +19,11 @@ export interface OverlayDialogProps {
    * does not cross from a server page.
    */
   onOpenChange?: ((open: boolean) => void) | undefined
+  /**
+   * Opens it as the page hydrates: a server page answering a refused form
+   * with the dialog that holds the form and its errors.
+   */
+  defaultOpen?: boolean | undefined
   children?: RemixNode | undefined
 }
 
@@ -98,10 +103,11 @@ export function overlay(name: string): Overlay {
 
   function Dialog(handle: Handle<OverlayDialogProps>) {
     return () => {
-      const { title, mix, onOpenChange, children } = handle.props
+      const { title, mix, onOpenChange, defaultOpen, children } = handle.props
 
       return (
         <DialogEntry
+          defaultOpen={defaultOpen}
           mix={mix as Crossing | undefined}
           name={name}
           onOpenChange={onOpenChange as Crossing | undefined}
@@ -115,3 +121,12 @@ export function overlay(name: string): Overlay {
 
   return { Trigger, Dialog, Close, opener: { [opensAttribute]: name, "aria-haspopup": "dialog" } }
 }
+
+/** For client code that reaches an overlay by its name or its place in the page. */
+export {
+  anyOverlayOpen,
+  closeOverlay,
+  closeOverlayOf,
+  closeSheets,
+  openOverlay,
+} from "../overlays.ts"

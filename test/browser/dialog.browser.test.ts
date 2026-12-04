@@ -54,6 +54,10 @@ test("opens from an opener inside a popover's content", async () => {
     await page.getByRole("button", { name: "New task…" }).click()
     await page.waitForSelector(`${panel}[data-open]`)
     expect(await page.getByRole("dialog", { name: "New task" }).count()).toBe(1)
+    // The popover the opener sat in closes, rather than staying under the dialog.
+    await page.waitForFunction(
+      () => document.querySelector('[data-ui-overlay="dialog-demo-more"]') === null,
+    )
     expect(errors).toEqual([])
   })
 })

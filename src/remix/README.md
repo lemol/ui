@@ -374,7 +374,14 @@ the consumer's own, every part takes anything: `mix` with an `on()`,
 `overlays.ts`, so they survive the trip into a server page's dialog or
 popover content. `opener` is for a dialog opened from inside another
 overlay's content — a menu row: `<button {...Edit.opener}>`. `Button`
-forwards `data-*` and `aria-haspopup`, so both work on it.
+forwards `data-*` and `aria-haspopup`, so both work on it. An opener closes
+the menu or popover it sits in before the dialog opens. On a link it leaves
+a click with a modifier key, or another button, to the link, so the page
+still opens in a new tab.
+
+`defaultOpen` opens the dialog as the page hydrates: a server page
+answering a refused form draws the dialog holding the form and its errors,
+open.
 
 The panel renders a header — the title as a level-2 `Heading`, labelling the
 dialog, and a × — then its children. There is no footer slot: a caller's form
@@ -393,7 +400,8 @@ its trigger in a menu item would otherwise take the item's `nowrap`.
 Twenty-six tokens in `dialog/tokens.ts`.
 
 `overlay` is also published alone, as `@lemol/ui/remix/overlay`, for a client
-entry. The browser loads every module a client entry imports and nothing
+entry, with the calls that reach an overlay by name — `openOverlay`,
+`closeOverlay`, `closeOverlayOf`, `closeSheets`, `anyOverlayOpen`. The browser loads every module a client entry imports and nothing
 tree-shakes the source, so a trigger that took `overlay` from the barrel put
 every component in the page's module graph.
 

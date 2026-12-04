@@ -87,6 +87,12 @@ export const controllerFor = <Controller extends OverlayController>(
   return existing.controller as Controller
 }
 
+/**
+ * Whether the page has drawn the overlay named `name`, open or closed: what
+ * a keyboard shortcut asks before it offers to open one.
+ */
+export const hasOverlay = (name: string): boolean => controllers.has(name)
+
 /** Opens the overlay named `name`. False when the page has not drawn it. */
 export const openOverlay = (name: string): boolean => {
   const entry = controllers.get(name)

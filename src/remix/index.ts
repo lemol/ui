@@ -38,6 +38,7 @@ export {
   closeOverlay,
   closeOverlayOf,
   closeSheets,
+  hasOverlay,
   openOverlay,
 } from "./overlays.ts"
 export {

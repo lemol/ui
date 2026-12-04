@@ -405,7 +405,7 @@ Twenty-six tokens in `dialog/tokens.ts`.
 
 `overlay` is also published alone, as `@lemol/ui/remix/overlay`, for a client
 entry, with the calls that reach an overlay by name — `openOverlay`,
-`closeOverlay`, `closeOverlayOf`, `closeSheets`, `anyOverlayOpen`. The browser loads every module a client entry imports and nothing
+`closeOverlay`, `closeOverlayOf`, `closeSheets`, `anyOverlayOpen`, `hasOverlay`. The browser loads every module a client entry imports and nothing
 tree-shakes the source, so a trigger that took `overlay` from the barrel put
 every component in the page's module graph.
 

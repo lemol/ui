@@ -67,6 +67,7 @@ describe("overlay", () => {
       "closeOverlayOf",
       "closeSheets",
       "anyOverlayOpen",
+      "hasOverlay",
     ]) {
       expect(typeof (subpath as Record<string, unknown>)[call]).toBe("function")
     }

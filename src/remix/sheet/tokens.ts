@@ -9,8 +9,12 @@
  * in sight and a tap there closes it. The slide reads the base duration rather
  * than the fast one an overlay's fade uses: a sheet travels its own height,
  * and the same 120ms over that distance reads as a jump.
+ *
+ * `backdrop-bg` is the page's dimming behind a menu or popover sheet, read
+ * by core (see `sheetLook()`). A dialog's is its own `ui-dialog-backdrop-bg`.
  */
 export const sheetTokens = {
   "ui-sheet-radius": "var(--r-xl)",
   "ui-sheet-inset": "var(--sp-12)",
+  "ui-sheet-backdrop-bg": "var(--scrim)",
 } as const

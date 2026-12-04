@@ -506,10 +506,14 @@ docked to the bottom edge, swiped away, with Escape and a phone's back
 gesture closing it. Core places and moves it; `sheetLook()` in
 `sheet/sheet.ts` gives it this package's look under
 `[data-presentation="sheet"]`: the screen's width, its top corners rounded,
-its foot clear of the home indicator. `closeSheets()` closes whatever is open
+its foot clear of the home indicator. Behind a menu or popover sheet core
+dims the page through the `::backdrop` of the viewport it wraps the sheet in;
+`sheetLook()` colours it with `--ui-sheet-backdrop-bg` (the theme's `scrim`)
+through core's `--sheet-backdrop`, and a tap there closes the sheet without
+reaching the page. `closeSheets()` closes whatever is open
 as one, for an app's navigation.
 
-`FacetFilter`'s list is a sheet the same way. Two tokens in
+`FacetFilter`'s list is a sheet the same way. Three tokens in
 `sheet/tokens.ts`, shared by every sheet. `sheetBreakpoint` (40rem) stays
 exported for an app's own page layout; no overlay reads it.
 

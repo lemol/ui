@@ -26,6 +26,10 @@ describe("a sheet's look", () => {
     expect(styles).toContain("border-end-end-radius: 0")
   })
 
+  it("dims the page behind it with the sheet's scrim, through core's property", async () => {
+    expect(await look()).toContain("--sheet-backdrop: var(--ui-sheet-backdrop-bg)")
+  })
+
   it("reads every token it declares, and declares every one it reads", async () => {
     const read = new Set(
       [...(await look()).matchAll(/var\(--(ui-sheet-[\w-]+)\)/g)].map((m) => m[1]),

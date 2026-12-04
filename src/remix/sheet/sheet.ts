@@ -25,9 +25,17 @@ export const sheetBreakpoint = "40rem"
  *
  * `pad` is the inline padding the overlay already keeps, which the sheet
  * adds the home indicator's inset to at its foot.
+ *
+ * The dimming behind a sheet with no backdrop part of its own — a menu's, a
+ * popover's — is core's: the `::backdrop` of the viewport it wraps the sheet
+ * in, coloured by `--sheet-backdrop`, which core reads from the overlay
+ * itself as it presents it. So that property is set here on the overlay,
+ * outside the sheet block: the read can come before the attribute. A dialog
+ * has its own backdrop, so core leaves its viewport clear and this is unread.
  */
-export const sheetLook = (pad: string): Styles =>
-  under('&[data-presentation="sheet"]', {
+export const sheetLook = (pad: string): Styles => ({
+  "--sheet-backdrop": "var(--ui-sheet-backdrop-bg)",
+  ...under('&[data-presentation="sheet"]', {
     inlineSize: "100%",
     maxInlineSize: "100%",
     maxBlockSize: "calc(100dvh - var(--ui-sheet-inset) - env(safe-area-inset-top))",
@@ -41,4 +49,5 @@ export const sheetLook = (pad: string): Styles =>
     borderEndEndRadius: "0",
     paddingBlockEnd: `calc(${pad} + env(safe-area-inset-bottom))`,
     opacity: 1,
-  })
+  }),
+})

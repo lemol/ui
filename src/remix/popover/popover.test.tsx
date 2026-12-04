@@ -93,16 +93,16 @@ describe("popover", () => {
     expect(stylesOf(await renderToHtml(surface()))).toContain('&[data-presentation="sheet"]')
   })
 
-  it("throws when one name is asked to be two kinds of overlay", async () => {
+  it("lets one name be another kind on another page", async () => {
+    // A facet named the same is a menu of choices on one page and a popover
+    // round a form on the next: the name follows the page that draws it.
     const { menu } = await import("../menu/menu.tsx")
     const Shared = popover("shared-name")
     const Menu = menu("shared-name")
 
     await renderToHtml(<Shared.Trigger>Open</Shared.Trigger>)
 
-    expect(renderToHtml(<Menu.Trigger>Open</Menu.Trigger>)).rejects.toThrow(
-      "already names a popover",
-    )
+    expect(await renderToHtml(<Menu.Trigger>Open</Menu.Trigger>)).toContain("Open")
   })
 
   it("keeps the surface's own block disjoint by property", async () => {

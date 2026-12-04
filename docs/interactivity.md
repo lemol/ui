@@ -116,8 +116,9 @@ const NewTask = overlay("new-task")
 </NewTask.Dialog>
 ```
 
-A name is unique on the page, as an id is; one name asked to be two kinds of
-overlay throws. What still uses `command`/`commandfor` — `CopyButton`,
+A name is unique on the page, as an id is. Another page may draw the same
+name as another kind — a facet holding a form there and choices here — and
+the name follows the page that draws it. What still uses `command`/`commandfor` — `CopyButton`,
 `LiveForm` — mints the pair the same way, through
 an `Invocation` only this package can make, until it moves.
 

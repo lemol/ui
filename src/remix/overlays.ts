@@ -11,9 +11,7 @@
  * attaches itself to its controller as it renders, and a kept one would
  * carry one request's root into the next request's trigger.
  *
- * A name is the overlay's identity on the page, as an id is: two overlays
- * of different kinds under one name throw, rather than one silently driving
- * the other.
+ * A name is the overlay's identity on the page, as an id is: unique there.
  */
 
 /**
@@ -44,47 +42,32 @@ export const closesAttribute = "data-ui-closes"
 
 const controllers = new Map<string, { kind: string; controller: OverlayController }>()
 
-/** What each name is on a server, so a name asked to be two kinds still throws there. */
-const serverKinds = new Map<string, string>()
-
 const onServer = typeof document === "undefined"
 
 /**
  * The controller for the overlay named `name`: in the browser the one kept
  * for it, created on first use; on a server a fresh one per call.
+ *
+ * A name keeps its kind for as long as the page draws it. A later page — a
+ * client navigation — may draw the same name as another kind, a facet that
+ * holds a form there and choices here, so a new kind replaces the old.
  */
 export const controllerFor = <Controller extends OverlayController>(
   kind: string,
   name: string,
   create: () => Controller,
 ): Controller => {
-  if (onServer) {
-    const known = serverKinds.get(name) ?? kind
-
-    if (known !== kind) {
-      throw new Error(`"${name}" already names a ${known}; it cannot also name a ${kind}.`)
-    }
-
-    serverKinds.set(name, kind)
-
-    return create()
-  }
+  if (onServer) return create()
 
   const existing = controllers.get(name)
 
-  if (existing === undefined) {
-    const controller = create()
+  if (existing !== undefined && existing.kind === kind) return existing.controller as Controller
 
-    controllers.set(name, { kind, controller })
+  const controller = create()
 
-    return controller
-  }
+  controllers.set(name, { kind, controller })
 
-  if (existing.kind !== kind) {
-    throw new Error(`"${name}" already names a ${existing.kind}; it cannot also name a ${kind}.`)
-  }
-
-  return existing.controller as Controller
+  return controller
 }
 
 /**

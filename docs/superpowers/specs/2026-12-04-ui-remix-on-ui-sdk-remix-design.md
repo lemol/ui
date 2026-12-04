@@ -343,7 +343,7 @@ rewritten to say the runtime is what is left: those two, `--copy` and
    attaches itself to its controller as it renders, so the first request's
    root reached every later request's trigger, which then rendered
    connected. On a server `controllerFor` now makes a fresh controller per
-   call and keeps only the name's kind.
+   call and keeps nothing.
 2. **An opener closes the overlay it sits in** before the dialog opens, and
    leaves a link's modified click to the link.
 3. **`defaultOpen`** on a dialog, for a refused form the server answers with
@@ -354,7 +354,11 @@ rewritten to say the runtime is what is left: those two, `--copy` and
    (`rmx:h:…`, the `rmx-data` keys) and ui-sdk-remix an id scope, so a
    consumer that compared two renders' markup compares them with those ids
    stripped.
-5. **A server page's row menus cost bytes.** Each surface's content crosses
+5. **A name may change kind between pages.** The kind check that threw on
+   a name drawn as two kinds outlived the page that drew it: a facet named
+   the same is a menu of choices on one page and a popover round a form on
+   another. A new kind now replaces the old, and the server checks nothing.
+6. **A server page's row menus cost bytes.** Each surface's content crosses
    in `rmx-data` with its `css()` descriptors, so a table drawing one menu
    per row repeats them per row. A consumer's page budget is where it shows.
 

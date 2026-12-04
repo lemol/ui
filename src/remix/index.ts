@@ -19,23 +19,27 @@ export {
 export { Callout, type CalloutProps, type CalloutTone } from "./callout/callout.tsx"
 export { Checkbox, type CheckboxProps } from "./checkbox/checkbox.tsx"
 export {
-  CommandPaletteInput,
-  type CommandPaletteInputProps,
-  CommandPaletteItem,
-  type CommandPaletteItemProps,
-  CommandPaletteList,
-  type CommandPaletteListProps,
+  CommandPalette,
+  type CommandPaletteItem,
+  type CommandPaletteProps,
 } from "./command-palette/command-palette.tsx"
-export { matchItems, type PaletteItem } from "./command-palette/match.ts"
 export { Container, type ContainerProps } from "./container/container.tsx"
 export { CopyButton, type CopyButtonProps } from "./copy-button/copy-button.tsx"
 export { DensityToggle, type DensityToggleProps } from "./density-toggle/density-toggle.tsx"
 export {
+  type Opener,
   type Overlay,
   type OverlayButtonProps,
   type OverlayDialogProps,
   overlay,
 } from "./dialog/overlay.tsx"
+export {
+  anyOverlayOpen,
+  closeOverlay,
+  closeOverlayOf,
+  closeSheets,
+  openOverlay,
+} from "./overlays.ts"
 export {
   Accordion,
   type AccordionItem,

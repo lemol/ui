@@ -1,52 +1,44 @@
-import { type Handle, type MixInput, type RemixNode } from "remix/component"
+import { clientEntry, type Handle, type MixInput, type RemixNode } from "remix/component"
+import {
+  createDialogController,
+  DialogBackdrop,
+  DialogContent,
+  type DialogController,
+  dialog as dialogParts,
+} from "ui-sdk-remix/dialog"
 import { css } from "../css.ts"
+import { flattening } from "../flattening.ts"
 import { Heading } from "../heading/heading.tsx"
-import type { Invocation } from "../invocation.ts"
-import { sheetMedia, sheetRules } from "../sheet/sheet.ts"
+import { controllerFor, overlayAttribute } from "../overlays.ts"
+import { sheetLook } from "../sheet/sheet.ts"
 
 const duration = "var(--ui-dialog-transition-duration)"
 const timing = `${duration} var(--ui-dialog-transition-easing)`
 const offset = "0 calc(var(--ui-dialog-enter-offset) * -1)"
 
 /**
- * The panel, its entry and its exit.
+ * The panel, its entry and its exit. Behaviour, the top layer, focus and
+ * placement are ui-sdk-remix's `dialog`; this is the look.
  *
- * `display` is declared **only** inside `&[open]`, and moving it is how this
- * component breaks. A closed `<dialog>` is `display: none` from the user-agent
- * sheet, and any author declaration beats that — cascade layers do not change
- * it, because layered author CSS still outranks the UA origin. A `display:
- * grid` at the top level renders every dialog on the page whether it is open
- * or not.
+ * The panel renders only while open — ui-sdk-remix's content component
+ * mounts it as it opens and unmounts it once its exit has played — so
+ * `display` needs no open state to hide behind. Entry and exit are core's
+ * `data-starting-style` and `data-ending-style`, each set for one transition.
  *
- * The `transition` shorthand is declared twice, per docs/motion.md: the first
- * keeps `opacity` and `translate` moving on an engine with no
- * `transition-behavior`, the second upgrades it where there is one. A
- * JavaScript object cannot hold the same key twice, so the second sits in a
- * nested `&` block — CSS nesting gives it the same specificity, later in
- * source order, and where `allow-discrete` is unknown the whole declaration is
- * invalid and dropped, leaving the first. The first copy's selector list is
- * `&, &::backdrop`, so the backdrop's own fade rides the same base transition
- * rather than a third declaration: `overlay`/`display` are meaningless on a
- * pseudo-element with neither, so only the panel's own `&` gets the upgrade.
- *
- * `@starting-style` targets `&[open]`, the state being entered. Targeting the
- * resting state is the most common way to get nothing.
- *
- * `overlay` is not Baseline and is absent in Safari, so the exit animation
- * degrades there while the entry animation works. That is accepted rather than
- * replaced with a JavaScript close sequence.
- *
- * Under `sheetBreakpoint` the panel is a sheet: docked to the bottom edge,
- * the screen's width, sliding up (`sheet.ts`). Last in the block, so it wins
- * the panel's own size and entry by source order.
+ * Core places a sheet and leaves a dialog where it is, so the panel centres
+ * itself under `data-presentation="dialog"` — what the user-agent sheet did
+ * for a native `<dialog>`. Core presents it as a sheet on a small touch
+ * screen, docked to the bottom edge; `sheetLook()` comes last, so it wins by
+ * source order.
  *
  * The panel sets every inherited text property a container sets for its own
- * look, at the body's values. The top layer lifts a `<dialog>` out of the
- * page's boxes but not out of its inheritance, so a dialog mounted beside its
+ * look, at the body's values. The top layer lifts the panel out of the
+ * page's boxes but not out of its inheritance, so a dialog written beside its
  * trigger in a menu item took the item's `nowrap`, pointer and type, and no
  * line of its form wrapped.
  */
 const panelStyle = css({
+  display: "grid",
   maxInlineSize: "min(var(--ui-dialog-max-inline-size), calc(100% - var(--ui-dialog-inset) * 2))",
   maxBlockSize: "calc(100% - var(--ui-dialog-inset) * 2)",
   overflow: "auto",
@@ -69,31 +61,26 @@ const panelStyle = css({
   borderColor: "var(--ui-dialog-border)",
   borderRadius: "var(--ui-dialog-radius)",
   boxShadow: "var(--ui-dialog-shadow)",
-  opacity: 0,
-  translate: offset,
-  "&, &::backdrop": {
-    transition: `opacity ${timing}, translate ${timing}`,
+  outline: "none",
+  transition: `opacity ${timing}, translate ${timing}`,
+  "&[data-starting-style], &[data-ending-style]": { opacity: 0, translate: offset },
+  '&[data-presentation="dialog"]': {
+    position: "fixed",
+    inset: "0",
+    margin: "auto",
+    inlineSize: "fit-content",
+    blockSize: "fit-content",
   },
-  "&": {
-    transition: `opacity ${timing}, translate ${timing}, overlay ${duration} allow-discrete, display ${duration} allow-discrete`,
-  },
-  "&[open]": {
-    display: "grid",
-    opacity: 1,
-    translate: "0",
-  },
-  "&::backdrop": {
-    background: "var(--ui-dialog-backdrop-bg)",
-    opacity: 0,
-  },
-  "&[open]::backdrop": {
-    opacity: 1,
-  },
-  "@starting-style": {
-    "&[open]": { opacity: 0, translate: offset },
-    "&[open]::backdrop": { opacity: 0 },
-  },
-  [sheetMedia]: sheetRules("&[open]", "var(--ui-dialog-pad)"),
+  ...sheetLook("var(--ui-dialog-pad)"),
+})
+
+/** The layer behind a modal dialog, fading with it. */
+const backdropStyle = css({
+  position: "fixed",
+  inset: "0",
+  background: "var(--ui-dialog-backdrop-bg)",
+  transition: `opacity ${timing}`,
+  "&[data-starting-style], &[data-ending-style]": { opacity: 0 },
 })
 
 const headerStyle = css({
@@ -142,57 +129,85 @@ const glyphStyle = css({
   blockSize: "var(--ui-dialog-close-glyph-size)",
 })
 
-export interface DialogPanelProps {
-  /** Minted by `overlay()`. Also the stem of the title's id. */
-  id: string
+/**
+ * Each element's look, for tests: the panel renders only while open, so a
+ * server render of a closed dialog carries none of it. Not published from
+ * the layer's index.
+ */
+export const dialogLooks = {
+  panel: panelStyle,
+  backdrop: backdropStyle,
+  header: headerStyle,
+  close: closeStyle,
+  glyph: glyphStyle,
+}
+
+/** The controller the halves of the dialog named `name` share. */
+export const dialogControllerOf = (name: string): DialogController =>
+  controllerFor("dialog", name, () => createDialogController())
+
+/**
+ * `mix` as it crosses, typed opaque: on a server page a `css()` descriptor
+ * serialises and any other mixin arrives as a stand-in that throws; rendered
+ * by client code, the parent hands the real value over.
+ */
+export type Crossing = { readonly crossing: true }
+
+export interface DialogEntryProps {
+  name: string
   /** Required: a modal with no accessible name is a broken modal. */
   title: string
-  /** The dismissal, minted by `overlay()` alongside the id. */
-  close: Invocation
-  /**
-   * Adds properties the panel does not declare. It does not reliably override
-   * one it does — sub-layer order, not array order, decides — so reach for the
-   * `--ui-dialog-*` token instead.
-   */
-  mix?: MixInput<HTMLDialogElement> | undefined
+  mix?: Crossing | undefined
+  /** Client code only: a function does not cross from a server page. */
+  onOpenChange?: Crossing | undefined
   children?: RemixNode | undefined
 }
 
 /**
- * Internal to the layer: `src/remix/index.ts` publishes `overlay()` and not
- * this, so no caller can render a dialog whose id was not minted with its
- * trigger.
+ * The dialog's client entry: its root, backdrop and panel, the title the
+ * panel is labelled by, and the × that closes it.
  */
-export function DialogPanel(handle: Handle<DialogPanelProps>) {
-  return () => {
-    const { id, title, close, mix, children } = handle.props
-    const titleId = `${id}-title`
+export const DialogEntry = clientEntry(
+  import.meta.url,
+  function DialogEntry(handle: Handle<DialogEntryProps>) {
+    return () => {
+      const { name, title, mix, onOpenChange, children } = handle.props
 
-    return (
-      <dialog aria-labelledby={titleId} data-sheet="" id={id} mix={[panelStyle, mix]}>
-        <header mix={headerStyle}>
-          <Heading id={titleId} level={2}>
-            {title}
-          </Heading>
-          <button
-            aria-label="Close"
-            command={close.command}
-            commandfor={close.commandfor}
-            mix={closeStyle}
-            type="button"
+      // Rendered down for another entry's props, which the browser replaces.
+      if (flattening(handle)) return null
+
+      const changed = onOpenChange as ((open: boolean) => void) | undefined
+
+      return (
+        <dialogParts.Context
+          controller={dialogControllerOf(name)}
+          onOpenChange={changed === undefined ? undefined : (open: boolean) => changed(open)}
+          presentation="auto"
+        >
+          <DialogBackdrop mix={backdropStyle} />
+          <DialogContent
+            {...{ [overlayAttribute]: name }}
+            mix={[panelStyle, mix as MixInput<HTMLElement> | undefined]}
           >
-            <svg aria-hidden="true" fill="none" mix={glyphStyle} viewBox="0 0 12 12">
-              <path
-                d="M3.5 3.5L8.5 8.5M8.5 3.5L3.5 8.5"
-                stroke="currentColor"
-                stroke-linecap="round"
-                stroke-width="1.5"
-              />
-            </svg>
-          </button>
-        </header>
-        {children}
-      </dialog>
-    )
-  }
-}
+            <header mix={headerStyle}>
+              <Heading level={2} mix={dialogParts.title()}>
+                {title}
+              </Heading>
+              <button aria-label="Close" mix={[closeStyle, dialogParts.close()]} type="button">
+                <svg aria-hidden="true" fill="none" mix={glyphStyle} viewBox="0 0 12 12">
+                  <path
+                    d="M3.5 3.5L8.5 8.5M8.5 3.5L3.5 8.5"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-width="1.5"
+                  />
+                </svg>
+              </button>
+            </header>
+            {children}
+          </DialogContent>
+        </dialogParts.Context>
+      )
+    }
+  },
+)

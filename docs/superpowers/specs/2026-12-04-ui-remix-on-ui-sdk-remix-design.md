@@ -250,6 +250,29 @@ module made hydration render an entry twice. Name components uniquely.
    with explicit mounts failed to compile `@lemol/ui` until it mounted
    `ui-sdk-remix` and `@ui-sdk/core`.
 
+## What the Dialog step found
+
+1. **Content crossing into a server page's surface keeps only markup.** So
+   the two parts that live inside content are attributes, not mixins:
+   `Close` (`data-ui-closes`) and `opener` (`data-ui-opens`), acted on by one
+   delegated, capturing click listener in `overlays.ts`. `opener` replaces a
+   nested trigger for a dialog opened from a menu row; core still returns
+   focus to the button that opened it. `Button` forwards `data-*` and
+   `aria-haspopup` for them.
+2. **A flattened entry reads no context.** Remix renders an entry's props
+   down with no context chain, so a ui-sdk-remix part inside — a command
+   palette's `ItemContext` — threw on the server even when the dialog sat in
+   the consumer's own client entry, where the browser never uses those
+   props. Remix marks such a render with the id `SERIALIZED`; `flattening()`
+   reads it, every library entry holding a context renders a stand-in, and
+   a test pins the detail.
+3. **Core centres nothing.** The user agent centred a native `<dialog>`;
+   the panel now centres itself under `data-presentation="dialog"`.
+4. **`CommandPalette` moved now, not in step 6.** Its input carried an
+   `attrs()` mixin into the dialog's content, which a server page loses, so
+   it went onto `command` with the dialog: one data-driven client entry,
+   core's filter in place of `match.ts`, the `--palette` command retired.
+
 ## Tests
 
 Server-render tests stay, one per component, and still check the token

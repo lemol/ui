@@ -25,6 +25,12 @@ export interface OverlayController {
 /** The attribute a surface carries with its overlay's name. */
 export const overlayAttribute = "data-ui-overlay"
 
+/** On any button: opens the overlay it names. `overlay()`'s `opener`. */
+export const opensAttribute = "data-ui-opens"
+
+/** On any button inside an overlay: closes it. `overlay()`'s `Close`. */
+export const closesAttribute = "data-ui-closes"
+
 const controllers = new Map<string, { kind: string; controller: OverlayController }>()
 
 /** The controller for the overlay named `name`, created on first use. */
@@ -83,3 +89,36 @@ export const closeSheets = (): void => {
 /** Whether any overlay on the page is open. */
 export const anyOverlayOpen = (): boolean =>
   [...controllers.values()].some(({ controller }) => controller.isOpen())
+
+/**
+ * One delegated, capturing click listener on `document` for `opener` and
+ * `Close`. They are attributes rather than mixins so that they survive the
+ * trip into a client entry's props from a server page, where any mixin but
+ * `css()` is lost. Delegated, so it reaches buttons rendered after it and
+ * survives a frame navigation; registered once per page however many
+ * modules import this one.
+ */
+const listening = Symbol.for("@lemol/ui overlays listener")
+
+if (typeof document !== "undefined" && !(listening in document)) {
+  Object.defineProperty(document, listening, { value: true })
+  document.addEventListener(
+    "click",
+    (event) => {
+      if (!(event.target instanceof Element)) return
+
+      const opener = event.target.closest(`[${opensAttribute}]`)
+
+      if (opener !== null && !opener.matches(":disabled")) {
+        openOverlay(opener.getAttribute(opensAttribute) ?? "")
+
+        return
+      }
+
+      const closer = event.target.closest(`[${closesAttribute}]`)
+
+      if (closer !== null && !closer.matches(":disabled")) closeOverlayOf(closer)
+    },
+    true,
+  )
+}

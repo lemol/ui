@@ -35,8 +35,7 @@ export function LiveForm(handle: Handle<LiveFormProps>) {
  * `input`/`change` event bubbles through an ancestor either way.
  *
  * `attrs()`, not typed JSX props: `command`/`commandfor` on a form control is
- * this package's own convention, not the Invoker Commands spec — see
- * `CommandPaletteInput` for the same pattern.
+ * this package's own convention, not the Invoker Commands spec.
  *
  * ```tsx
  * <LiveForm id="filters">

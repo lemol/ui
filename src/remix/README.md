@@ -356,38 +356,54 @@ animation]` pair timed by the consumer's own tokens.
 
 ### `Dialog` and `overlay()`
 
-A native `<dialog>` opened by Invoker Commands, with no client code in the page
-on an engine that has them. `overlay(name)` mints the id once and returns
-`{ id, Trigger, Dialog, Close }`; the `command`/`commandfor` pair travels as a
-branded `Invocation` that only the factory can construct, so the string that
-fails silently when mistyped cannot be written by hand.
+ui-sdk-remix's `dialog` carries the behaviour — modality, the top layer,
+focus moved in and given back, Escape — and this component the look.
+`overlay(name)` returns `{ Trigger, Dialog, Close, opener }`, joined by the
+controller `overlays.ts` keeps for `name`.
 
-The panel renders a header — the title as a level-2 `Heading`, and a × bound to
-`command="close"` — then its children. There is no footer slot: a caller's form
-already carries its own submit row.
+`Trigger` and `Dialog` are **client entries**, so both work on a server page.
+There the dialog's content crosses to the browser in its props, rendered
+down to markup — forms, links, native controls, `css()`, a `Frame` — and
+anything with behaviour of its own loses it. Rendered by a client entry of
+the consumer's own, every part takes anything: `mix` with an `on()`,
+`onOpenChange`, a command palette.
 
-Entry and exit ship with the component: the `transition` shorthand twice, the
-second in a nested `&` block, and `@starting-style` on `[open]`. `display` is
-declared only inside `&[open]`, because a top-level one renders every closed
-dialog on the page. Exit degrades in Safari, which has no `overlay` property,
-and the backdrop is untinted below Chromium 122, which does not inherit custom
-properties into `::backdrop`.
+`Close` and `opener` are **attributes**, `data-ui-closes` and
+`data-ui-opens`, acted on by one delegated, capturing click listener in
+`overlays.ts`, so they survive the trip into a server page's dialog or
+popover content. `opener` is for a dialog opened from inside another
+overlay's content — a menu row: `<button {...Edit.opener}>`. `Button`
+forwards `data-*` and `aria-haspopup`, so both work on it.
+
+The panel renders a header — the title as a level-2 `Heading`, labelling the
+dialog, and a × — then its children. There is no footer slot: a caller's form
+already carries its own submit row. It renders only while open. Core places
+nothing for a centred dialog, so the panel centres itself under
+`data-presentation="dialog"`, as the user agent did for a native `<dialog>`;
+on a small touch screen core presents it as a sheet. Entry and exit run on
+core's `data-starting-style` and `data-ending-style`, and the backdrop is its
+own part, fading with it.
 
 The panel sets its own text at the body's values: type, line height,
-`white-space`, alignment and cursor. The top layer lifts a `<dialog>` out of
-the page's boxes but not out of its inheritance, so a dialog mounted beside
-its trigger in a menu item would otherwise take the item's `nowrap`, and no
-line of its form would wrap.
+`white-space`, alignment and cursor. The top layer lifts the panel out of
+the page's boxes but not out of its inheritance, so a dialog written beside
+its trigger in a menu item would otherwise take the item's `nowrap`.
 
 Twenty-six tokens in `dialog/tokens.ts`.
-
-Under `sheetBreakpoint` (40rem) the panel is a sheet: see *Sheets* below.
 
 `overlay` is also published alone, as `@lemol/ui/remix/overlay`, for a client
 entry. The browser loads every module a client entry imports and nothing
 tree-shakes the source, so a trigger that took `overlay` from the barrel put
-every component in the page's module graph. From the subpath it takes `Button`,
-`Dialog` and what they import.
+every component in the page's module graph.
+
+### Entries inside entries
+
+A library entry rendered down for another entry's props — a dialog's
+content holding a command palette, say — would read a context Remix does not
+give it there and throw. `flattening()` sees that case, and each library
+entry holding a context renders an inert stand-in instead; in the browser
+the parent hands it the real elements. `flattening.test.tsx` pins the Remix
+detail it relies on.
 
 ### `Popover` and `popover()`
 
@@ -461,19 +477,18 @@ Eleven tokens in `menu/tokens.ts`.
 
 ### Sheets
 
-On a screen narrower than `sheetBreakpoint` (40rem, exported), an overlay a
-thumb works through — `Dialog`, `Menu`, a `popover(name, { sheet: true })`,
-`FacetFilter`'s list — is a sheet: docked to the bottom edge at the screen's
-width, its top corners rounded, its foot clear of the home indicator
-(`env(safe-area-inset-bottom)`), sliding its own height in over the base
-duration rather than fading under its trigger. The page above it stays in
-sight behind the scrim, and a tap there, Escape, or a phone's back gesture
-closes it, all the platform's own light dismiss. Each surface carries
-`data-sheet`, so an app can close what is open when it navigates.
+On a small touch screen ui-sdk-remix presents an overlay a thumb works
+through — `Dialog`, `Menu`, a `popover(name, { sheet: true })` — as a sheet:
+docked to the bottom edge, swiped away, with Escape and a phone's back
+gesture closing it. Core places and moves it; `sheetLook()` in
+`sheet/sheet.ts` gives it this package's look under
+`[data-presentation="sheet"]`: the screen's width, its top corners rounded,
+its foot clear of the home indicator. `closeSheets()` closes whatever is open
+as one, for an app's navigation.
 
-`sheet/sheet.ts` holds the rules, spread into each component's own block after
-its anchor positioning so they win by source order; five tokens in
-`sheet/tokens.ts`, shared by every sheet.
+`FacetFilter`'s list is still a native popover and a sheet under
+`sheetBreakpoint` (40rem), through `sheetRules()`, until it moves. Five
+tokens in `sheet/tokens.ts`, shared by every sheet.
 
 ### `Shortcut`
 
@@ -642,26 +657,16 @@ Two tokens in `meter/tokens.ts`, shared by both.
 
 ### `CommandPalette`
 
-The other component needing hand-written JS, and the one the M2 plan names as
-the model for testing it: `matchItems()` (`command-palette/match.ts`) is a
-pure, DOM-free subsequence match, tested directly with a table of
-query/items/expected cases rather than through a render. Built on `overlay()`
-rather than its own shell — a palette wants a modal focus trap, which
-`Dialog`'s `<dialog>` already gives it, so `--ui-dialog-*` covers the panel,
-the motion and the close button, and `command-palette/tokens.ts` adds only
-the input and the row.
+A filterable list of destinations on ui-sdk-remix's `command`: typing
+filters it, keywords included, the arrow keys move through it, and Enter or
+a press follows the chosen item's link. One client entry taking its items as
+data — `{ value, label, href, keywords? }` — so it works on a server page.
+Inside a dialog it has behaviour in another entry's content, so render that
+dialog from client code, as the demo does; on a server page it would be
+rendered down to its plain list of links.
 
-`CommandPaletteInput` fires `--palette` on every keystroke, not a click —
-`command`/`commandfor` on an `<input>` is not itself a native browser
-feature, so this is the first consumer of `runtime.ts`'s `input` bridge (see
-below). `CommandPaletteItem` writes its own `label`/`keywords` as
-`data-palette-*` attributes; `--palette`'s handler reads those straight off
-the rendered `<li>` rows rather than keeping a second items array in sync
-with them, then toggles `hidden`. With the runtime absent every row stays
-visible: there is no native way to filter, so the whole list is what a
-no-JS reader gets.
-
-Twelve tokens in `command-palette/tokens.ts`.
+Its shell is `Dialog`'s, so `--ui-dialog-*` covers the panel, and twelve
+tokens in `command-palette/tokens.ts` cover the field and the rows.
 
 ### `LiveForm` and `liveSubmit()`
 

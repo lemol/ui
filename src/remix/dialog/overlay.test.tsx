@@ -5,81 +5,7 @@ import { DialogDemo } from "./dialog.demo.tsx"
 import { overlay } from "./overlay.tsx"
 
 describe("overlay", () => {
-  it("binds a trigger to the dialog it opens, with one string written once", async () => {
-    const NewTask = overlay("new-task")
-    const markup = markupOf(
-      await renderToHtml(
-        <>
-          <NewTask.Trigger tone="primary">New task</NewTask.Trigger>
-          <NewTask.Dialog title="New task">Body</NewTask.Dialog>
-        </>,
-      ),
-    )
-
-    expect(markup).toContain('command="show-modal"')
-    expect(markup).toContain('commandfor="new-task"')
-    // Attribute by attribute, not as one string: the renderer emits them in
-    // the order the JSX lists them, so a single substring would break the day
-    // someone reorders two props that have no ordering.
-    const dialogTag = /<dialog[^>]*>/.exec(markup)?.[0] ?? ""
-
-    expect(dialogTag).toContain('id="new-task"')
-    expect(dialogTag).toContain('aria-labelledby="new-task-title"')
-  })
-
-  it("gives Close the dismissal, so a caller's cancel button needs no id", async () => {
-    const NewTask = overlay("new-task")
-    const markup = markupOf(await renderToHtml(<NewTask.Close tone="ghost">Cancel</NewTask.Close>))
-
-    expect(markup).toContain('command="close"')
-    expect(markup).toContain('commandfor="new-task"')
-    expect(markup).toContain("Cancel")
-  })
-
-  it("passes a trigger's button props through", async () => {
-    // Trigger is a Button, so tone, size and disabled are not reinvented here.
-    const NewTask = overlay("new-task")
-    const markup = markupOf(
-      await renderToHtml(
-        <NewTask.Trigger disabled size="sm">
-          New task
-        </NewTask.Trigger>,
-      ),
-    )
-
-    expect(markup).toContain("disabled")
-  })
-
-  it("exposes the id it minted", () => {
-    expect(overlay("new-task").id).toBe("new-task")
-  })
-
-  it("keeps two overlays apart", async () => {
-    // Both halves of both overlays, not just the triggers: the invocations are
-    // minted inside overlay(), and a `close` hoisted to shared scope would
-    // hand two dialogs the same dismissal target — a button that closes the
-    // wrong one. Comparing only the triggers cannot see that.
-    const First = overlay("first")
-    const Second = overlay("second")
-    const markup = markupOf(
-      await renderToHtml(
-        <>
-          <First.Trigger>One</First.Trigger>
-          <Second.Trigger>Two</Second.Trigger>
-          <First.Close>Cancel one</First.Close>
-          <Second.Close>Cancel two</Second.Close>
-        </>,
-      ),
-    )
-
-    const targets = [...markup.matchAll(/commandfor="([^"]*)"/g)].map((match) => match[1])
-
-    expect(targets).toEqual(["first", "second", "first", "second"])
-  })
-
-  it("renders complete markup with no script", async () => {
-    // The no-JS claim, asserted where it is cheap. The invocation is in the
-    // markup the server sent; nothing waits for a client module to arrive.
+  it("joins a trigger and a dialog by one name, written once", async () => {
     const NewTask = overlay("new-task")
     const html = await renderToHtml(
       <>
@@ -88,16 +14,62 @@ describe("overlay", () => {
       </>,
     )
 
-    expect(html).not.toContain("<script")
+    expect(html.match(/"name":"new-task"/g)).toHaveLength(2)
+  })
+
+  // Close sits inside a dialog's content, which crosses to the browser
+  // serialised on a server page: an attribute survives that, a mixin does not.
+  it("gives Close an attribute, not a mixin, so it survives a server page", async () => {
+    const NewTask = overlay("new-task")
+    const markup = markupOf(await renderToHtml(<NewTask.Close tone="ghost">Cancel</NewTask.Close>))
+
+    expect(markup).toMatch(/<button[^>]*data-ui-closes=""/)
+  })
+
+  it("offers an opener any button can carry", async () => {
+    const Edit = overlay("edit-task")
+
+    expect(Edit.opener).toEqual({ "data-ui-opens": "edit-task", "aria-haspopup": "dialog" })
+
+    const markup = markupOf(await renderToHtml(<button {...Edit.opener}>Edit</button>))
+
+    expect(markup).toContain('data-ui-opens="edit-task"')
+  })
+
+  it("passes a trigger's button props through", async () => {
+    const NewTask = overlay("new-task")
+    const html = await renderToHtml(
+      <NewTask.Trigger disabled tone="primary">
+        New task
+      </NewTask.Trigger>,
+    )
+
+    expect(markupOf(html)).toContain("disabled")
+  })
+
+  it("keeps two dialogs apart", async () => {
+    const First = overlay("first")
+    const Second = overlay("second")
+    const html = await renderToHtml(
+      <>
+        <First.Trigger>One</First.Trigger>
+        <First.Dialog title="One">Body one</First.Dialog>
+        <Second.Trigger>Two</Second.Trigger>
+        <Second.Dialog title="Two">Body two</Second.Dialog>
+      </>,
+    )
+
+    expect(html.match(/"name":"first"/g)).toHaveLength(2)
+    expect(html.match(/"name":"second"/g)).toHaveLength(2)
   })
 })
 
 describe("DialogDemo", () => {
-  it("shows a trigger, a dialog and a form that cancels", async () => {
-    const markup = markupOf(await renderToHtml(<DialogDemo />))
+  it("shows a trigger and a dialog holding a form that cancels", async () => {
+    const html = await renderToHtml(<DialogDemo />)
 
-    expect(markup).toContain('command="show-modal"')
-    expect(markup).toContain('command="close"')
-    expect(markup).toContain("<form")
+    expect(html).toContain('"exportName":"DialogTriggerEntry"')
+    expect(html).toContain('"exportName":"DialogEntry"')
+    expect(html).toContain("data-ui-closes")
   })
 })

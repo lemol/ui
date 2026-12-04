@@ -60,18 +60,23 @@ test("a registered command reaches its handler through the capture phase", async
         })
       })
 
+      const target = document.createElement("div")
+
+      target.id = "probe-target"
+      document.body.append(target)
+
       const button = document.createElement("button")
 
       button.id = "probe-trigger"
       button.setAttribute("command", "--probe")
-      button.setAttribute("commandfor", "new-task")
+      button.setAttribute("commandfor", "probe-target")
       document.body.append(button)
       button.click()
 
       return received
     }, runtimeUrl)
 
-    expect(seen).toEqual([{ sourceId: "probe-trigger", targetId: "new-task" }])
+    expect(seen).toEqual([{ sourceId: "probe-trigger", targetId: "probe-target" }])
   })
 })
 
@@ -101,11 +106,16 @@ test("an input carrying command/commandfor invokes through the input bridge", as
         })
       })
 
+      const target = document.createElement("div")
+
+      target.id = "probe-target"
+      document.body.append(target)
+
       const input = document.createElement("input")
 
       input.id = "probe-input-trigger"
       input.setAttribute("command", "--probe-input")
-      input.setAttribute("commandfor", "new-task")
+      input.setAttribute("commandfor", "probe-target")
       document.body.append(input)
       input.value = "hello"
       input.dispatchEvent(new Event("input", { bubbles: true }))
@@ -114,7 +124,7 @@ test("an input carrying command/commandfor invokes through the input bridge", as
     }, runtimeUrl)
 
     expect(seen).toEqual([
-      { sourceId: "probe-input-trigger", targetId: "new-task", value: "hello" },
+      { sourceId: "probe-input-trigger", targetId: "probe-target", value: "hello" },
     ])
   })
 })
@@ -143,11 +153,16 @@ test("a `--` command fires its handler once under the forced compat shim", async
         count += 1
       })
 
+      const target = document.createElement("div")
+
+      target.id = "probe-target"
+      document.body.append(target)
+
       const button = document.createElement("button")
 
       button.id = "probe-once-trigger"
       button.setAttribute("command", "--probe-once")
-      button.setAttribute("commandfor", "new-task")
+      button.setAttribute("commandfor", "probe-target")
       document.body.append(button)
       button.click()
 

@@ -32,7 +32,7 @@
  * `onInput`, below, is a second delegated listener — not a second dispatch
  * mechanism. `command`/`commandfor` reaches a click through the platform's
  * own Invoker Commands; nothing native does the same for typing, so
- * `--live-submit` and `--palette` need an `input` listener to source their
+ * `--live-submit` needs an `input` listener to source its
  * invocation from. It only ever constructs the same synthetic `command`
  * event `compat.ts`'s click bridge does and dispatches it at the named
  * target, so `onCommand` — one function, one place handlers are looked up —
@@ -41,7 +41,6 @@
  */
 
 import { densityStorageKey, schemeStorageKey } from "../design/css/index.ts"
-import { matchItems, type PaletteItem } from "./command-palette/match.ts"
 import { type Debounced, debounce } from "./live-form/debounce.ts"
 import { DEFAULT_TOAST_DURATION_MS, TOAST_DURATION_ATTR } from "./toaster/constants.ts"
 import { scheduleDismiss } from "./toaster/dismiss-timer.ts"
@@ -227,29 +226,6 @@ registerCommand("--live-submit", ({ target }) => {
   debounced.trigger()
 })
 
-/**
- * Filters `target`'s `<li>` rows by `matchItems()`, reading each row's
- * candidate text from the `data-palette-*` attributes `CommandPaletteItem`
- * writes rather than from a separate items array — the rendered list is
- * already the data, so there is nothing else to keep in sync with it.
- */
-registerCommand("--palette", ({ source, target }) => {
-  const query = source instanceof HTMLInputElement ? source.value : ""
-  const rows = Array.from(target.children).filter(
-    (child): child is HTMLLIElement => child instanceof HTMLLIElement,
-  )
-
-  const items: PaletteItem[] = rows.map((row) => ({
-    id: row.id,
-    keywords: row.dataset.paletteKeywords,
-    label: row.dataset.paletteLabel ?? "",
-  }))
-
-  const visible = new Set(matchItems(query, items).map((item) => item.id))
-
-  for (const row of rows) row.hidden = !visible.has(row.id)
-})
-
 const onCommand = (event: Event): void => {
   // An invocation something already cancelled has been handled. Under a
   // forced compat shim that "something" is the shim itself: it cancels the
@@ -279,15 +255,15 @@ const onCommand = (event: Event): void => {
 }
 
 /**
- * The `input` half of the bridge, for the two `--` commands driven by typing
- * rather than a click: `--live-submit` and `--palette`. `command`/
+ * The `input` half of the bridge, for the `--` command driven by typing
+ * rather than a click: `--live-submit`. `command`/
  * `commandfor` on a form control is not a native browser feature — nothing
  * backfills it, because there is nothing native to backfill — it is this
  * package's own convention, read here exactly once.
  *
  * `closest()`, not `event.target` directly: a native `input`/`change` event
  * bubbles, so the attributes can sit on the control itself
- * (`CommandPaletteInput`) or on a wrapping element such as `Field`'s own
+ * or on a wrapping element such as `Field`'s own
  * wrapper (`liveSubmit()`'s intended use) — whichever ancestor the caller
  * finds it easiest to attach `attrs({ command, commandfor })` to.
  *

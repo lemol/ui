@@ -1,6 +1,7 @@
 import { css } from "remix/component"
 import { Button } from "../button/button.tsx"
 import { Field } from "../field/field.tsx"
+import { popover } from "../popover/popover.tsx"
 import { Row } from "../row/row.tsx"
 import { Stack } from "../stack/stack.tsx"
 import { Text } from "../text/text.tsx"
@@ -16,18 +17,27 @@ const label = css({
 })
 
 const NewTask = overlay("new-task")
+const More = popover("dialog-demo-more")
 
 export function DialogDemo() {
   return () => (
     <>
-      <p mix={label}>dialog: native modal, invoker commands, no client code in the page</p>
+      <p mix={label}>dialog: ui-sdk-remix focus, dismissal and top layer; a sheet on a phone</p>
       <Stack gap={4}>
         <NewTask.Trigger tone="primary">New task</NewTask.Trigger>
+        <More.Trigger tone="neutral">More</More.Trigger>
         <Text>
-          The trigger is a button carrying <code>command</code> and <code>commandfor</code>. Nothing
-          on this page binds a click handler to it.
+          Escape, the × or Cancel closes it, and focus goes back to the trigger. The form inside is
+          a plain server form. <em>More</em> opens a popover whose row opens the same dialog through
+          the dialog's <code>opener</code>: a trigger would not survive the trip into the popover's
+          content on a server page.
         </Text>
       </Stack>
+      <More.Surface>
+        <Button {...NewTask.opener} tone="ghost">
+          New task…
+        </Button>
+      </More.Surface>
       <NewTask.Dialog title="New task">
         <form method="post">
           <Stack gap={4}>

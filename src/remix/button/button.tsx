@@ -122,6 +122,13 @@ export interface ButtonProps {
    * only way to set the attributes is with a value the factory produced.
    */
   invoke?: Invocation | undefined
+  /** Set by `overlay()`'s `opener`, or for a popup a caller opens itself. */
+  "aria-haspopup"?: "dialog" | "menu" | "listbox" | "true" | undefined
+  /**
+   * Forwarded as written: `overlay()`'s `opener` and `Close` are `data-*`
+   * attributes, so they survive a trip into a client entry's props.
+   */
+  [data: `data-${string}`]: string | undefined
   /**
    * The structural escape hatch: properties the contract has no token for,
    * such as `position` or a grid placement owned by the layout around it.
@@ -147,9 +154,15 @@ export function Button(handle: Handle<ButtonProps>) {
   return () => {
     const { tone = "neutral", size = "md", type = "button" } = handle.props
     const { disabled, id, name, value, invoke, mix, children } = handle.props
+    const forwarded = Object.fromEntries(
+      Object.entries(handle.props).filter(
+        ([key]) => key.startsWith("data-") || key === "aria-haspopup",
+      ),
+    )
 
     return (
       <button
+        {...forwarded}
         command={invoke?.command}
         commandfor={invoke?.commandfor}
         disabled={disabled}

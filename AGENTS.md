@@ -73,8 +73,8 @@ bun run playground    # the catalogue
   read by a single `command` listener on `document`, registered with `true`.
   `CommandEvent` does not bubble, and a non-delegated listener dies on the
   first frame navigation.
-- **Never hand-write a `commandfor` id.** A mismatch fails silently. Use the
-  `overlay()` factory.
+- **Never hand-write an overlay's name twice.** Its halves meet by name; use
+  the factory — `overlay()`, `popover()`, `menu()` — which takes it once.
 - **Element defaults go in `@layer base`.** Unlayered CSS beats layered CSS, so
   reach for unlayered only when a rule must beat a component, and say why.
 - **Motion is native and tokenised.** Overlay components ship their entry/exit

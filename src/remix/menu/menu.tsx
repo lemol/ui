@@ -7,6 +7,7 @@ import {
 } from "ui-sdk-remix/menu"
 import { Button, type ButtonProps } from "../button/button.tsx"
 import { css } from "../css.ts"
+import { flattening } from "../flattening.ts"
 import { controllerFor, overlayAttribute } from "../overlays.ts"
 import { sheetLook } from "../sheet/sheet.ts"
 
@@ -197,6 +198,9 @@ export const MenuListEntry = clientEntry(
   function MenuListEntry(handle: Handle<MenuListProps & Named>) {
     return () => {
       const { name, children } = handle.props
+
+      // Rendered down for another entry's props, which the browser replaces.
+      if (flattening(handle)) return null
 
       return (
         <menuParts.Context controller={controllerOf(name)} presentation="auto">

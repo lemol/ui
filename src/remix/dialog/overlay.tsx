@@ -1,28 +1,66 @@
-import type { Handle, MixInput, RemixNode } from "remix/component"
+import { clientEntry, type Handle, type MixInput, type RemixNode } from "remix/component"
+import { dialog as dialogParts } from "ui-sdk-remix/dialog"
 import { Button, type ButtonProps } from "../button/button.tsx"
-import { invoke } from "../invocation.ts"
-import { DialogPanel } from "./dialog.tsx"
+import { closesAttribute, opensAttribute } from "../overlays.ts"
+import { type Crossing, DialogEntry, dialogControllerOf } from "./dialog.tsx"
 
-/** A trigger and a close button are Buttons; only `invoke` is the factory's. */
+/**
+ * A trigger and a close button are Buttons; only `invoke` is the factory's.
+ * `mix` takes `css()` on a server page, and anything in client code.
+ */
 export type OverlayButtonProps = Omit<ButtonProps, "invoke">
 
 export interface OverlayDialogProps {
   title: string
-  mix?: MixInput<HTMLDialogElement> | undefined
+  /** `css()` on a server page; anything in client code. */
+  mix?: MixInput<HTMLElement> | undefined
+  /**
+   * Runs as the dialog opens and as it closes. Client code only: a function
+   * does not cross from a server page.
+   */
+  onOpenChange?: ((open: boolean) => void) | undefined
   children?: RemixNode | undefined
 }
 
+/**
+ * Attributes that make any button open the dialog — a menu row, a link-like
+ * button in a list. Serialisable, so it works inside another overlay's
+ * content on a server page, where a `Trigger` would lose its behaviour.
+ */
+export interface Opener {
+  readonly [opensAttribute]: string
+  readonly "aria-haspopup": "dialog"
+}
+
 export interface Overlay {
-  /** The minted id, for an `aria-controls` a caller needs to write. */
-  readonly id: string
   readonly Trigger: (handle: Handle<OverlayButtonProps>) => () => RemixNode
   readonly Dialog: (handle: Handle<OverlayDialogProps>) => () => RemixNode
   readonly Close: (handle: Handle<OverlayButtonProps>) => () => RemixNode
+  /** Spread on a button of your own: `<button {...Edit.opener}>`. */
+  readonly opener: Opener
 }
 
+interface TriggerEntryProps extends Omit<OverlayButtonProps, "mix"> {
+  name: string
+  mix?: Crossing | undefined
+}
+
+/** The trigger's client entry. A `Button`, so it reads `--ui-btn-*`. */
+export const DialogTriggerEntry = clientEntry(
+  import.meta.url,
+  function DialogTriggerEntry(handle: Handle<TriggerEntryProps>) {
+    return () => {
+      const { name, mix, ...button } = handle.props
+      const trigger = dialogParts.trigger({ controller: dialogControllerOf(name) })
+
+      return <Button {...button} mix={[mix as MixInput<HTMLButtonElement> | undefined, trigger]} />
+    }
+  },
+)
+
 /**
- * Mints an id and binds both halves of `commandfor` to it, so there is no
- * string to mistype:
+ * A modal dialog, its trigger and its close button, joined by `name`, which
+ * must be unique on the page, as an id is:
  *
  * ```tsx
  * const NewTask = overlay("new-task")
@@ -36,38 +74,44 @@ export interface Overlay {
  * </NewTask.Dialog>
  * ```
  *
- * `name` is used as the id verbatim, with no sanitising, exactly as `Field`
- * uses its `name`. Two overlays sharing a name render two elements with one
- * id, which is a duplicate-id bug — and sanitising would hide its cause rather
- * than prevent it.
+ * Behaviour is ui-sdk-remix's `dialog`. `Trigger` and `Dialog` are client
+ * entries, so they work on a server page. There a dialog's content crosses
+ * to the browser serialised — plain markup only — which is why `Close` and
+ * `opener` are attributes one delegated listener acts on, not mixins.
+ * Rendered by client code, every part takes anything.
  *
- * Call it at module scope or at the top of a render, once per overlay. It
- * closes over nothing but strings, so calling it twice with the same name is
- * harmless in itself; rendering both results is not.
+ * Call it at module scope or at the top of a render. Calling it again with
+ * the same name returns parts joined to the same dialog.
  */
 export function overlay(name: string): Overlay {
-  const show = invoke("show-modal", name)
-  const close = invoke("close", name)
-
   function Trigger(handle: Handle<OverlayButtonProps>) {
-    return () => <Button {...handle.props} invoke={show} />
+    return () => {
+      const { mix, ...button } = handle.props
+
+      return <DialogTriggerEntry {...button} mix={mix as Crossing | undefined} name={name} />
+    }
   }
 
   function Close(handle: Handle<OverlayButtonProps>) {
-    return () => <Button {...handle.props} invoke={close} />
+    return () => <Button {...handle.props} {...{ [closesAttribute]: "" }} />
   }
 
   function Dialog(handle: Handle<OverlayDialogProps>) {
     return () => {
-      const { title, mix, children } = handle.props
+      const { title, mix, onOpenChange, children } = handle.props
 
       return (
-        <DialogPanel close={close} id={name} mix={mix} title={title}>
+        <DialogEntry
+          mix={mix as Crossing | undefined}
+          name={name}
+          onOpenChange={onOpenChange as Crossing | undefined}
+          title={title}
+        >
           {children}
-        </DialogPanel>
+        </DialogEntry>
       )
     }
   }
 
-  return { id: name, Trigger, Dialog, Close }
+  return { Trigger, Dialog, Close, opener: { [opensAttribute]: name, "aria-haspopup": "dialog" } }
 }

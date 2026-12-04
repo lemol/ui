@@ -14,11 +14,11 @@ describe("DashboardPage", () => {
     expect(page).toContain("New task")
   })
 
-  it("opens its dialog natively, with no client code", async () => {
+  it("draws its dialog's trigger and panel as client entries", async () => {
     const page = await renderToHtml(<DashboardPage location="/pages/dashboard" />)
 
-    expect(page).toContain("commandfor=")
-    expect(page).toContain("<dialog")
+    expect(page).toContain('"exportName":"DialogTriggerEntry"')
+    expect(page).toContain('"exportName":"DialogEntry"')
   })
 
   it("submits its forms with GET, preserving the switchers", async () => {

@@ -7,6 +7,7 @@ import {
 } from "ui-sdk-remix/popover"
 import { Button, type ButtonProps } from "../button/button.tsx"
 import { css } from "../css.ts"
+import { flattening } from "../flattening.ts"
 import { controllerFor, overlayAttribute } from "../overlays.ts"
 import { sheetLook } from "../sheet/sheet.ts"
 
@@ -120,6 +121,10 @@ export const PopoverSurfaceEntry = clientEntry(
   function PopoverSurfaceEntry(handle: Handle<SurfaceEntryProps>) {
     return () => {
       const { name, presentation, mix, children } = handle.props
+
+      // Rendered down for another entry's props, which the browser replaces.
+      if (flattening(handle)) return null
+
       const mark = { [overlayAttribute]: name }
 
       return (

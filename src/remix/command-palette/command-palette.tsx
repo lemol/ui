@@ -1,5 +1,12 @@
-import { attrs, type Handle, type RemixNode } from "remix/component"
+import { clientEntry, type Handle } from "remix/component"
+import { command } from "ui-sdk-remix/command"
 import { css } from "../css.ts"
+import { flattening } from "../flattening.ts"
+
+const rootStyle = css({
+  display: "grid",
+  gap: "var(--ui-palette-list-gap)",
+})
 
 const inputStyle = css({
   width: "100%",
@@ -16,110 +23,92 @@ const inputStyle = css({
 const listStyle = css({
   display: "grid",
   gap: "var(--ui-palette-list-gap)",
-  margin: 0,
-  padding: 0,
-  listStyle: "none",
 })
 
+/**
+ * A row. Highlight is core's `data-highlighted`, which follows the pointer
+ * and the arrow keys alike; core hides the rows a query does not match.
+ */
 const itemStyle = css({
   display: "block",
   width: "100%",
-  borderStyle: "none",
-  background: "transparent",
   textAlign: "start",
   textDecoration: "none",
   paddingInline: "var(--ui-palette-item-pad-x)",
   paddingBlock: "var(--ui-palette-item-pad-y)",
   borderRadius: "var(--ui-palette-item-radius)",
   color: "var(--ui-palette-item-ink)",
-  fontFamily: "inherit",
   cursor: "pointer",
-  "&:hover": { background: "var(--ui-palette-item-bg-hover)" },
+  "&[data-highlighted]": { background: "var(--ui-palette-item-bg-hover)" },
 })
 
-export interface CommandPaletteInputProps {
-  /** The `CommandPaletteList`'s id — this is what `--palette` filters. */
-  listId: string
+export interface CommandPaletteItem {
+  /** Unique within the palette: the item's identity for core. */
+  readonly value: string
+  /** The visible text, and what a query matches. */
+  readonly label: string
+  /** Where choosing the item goes. */
+  readonly href: string
+  /** Extra matchable words — an alias, a shortcut — that need not appear in `label`. */
+  readonly keywords?: readonly string[] | undefined
+}
+
+export interface CommandPaletteProps {
+  /** Names the list for assistive technology. */
+  label: string
+  items: readonly CommandPaletteItem[]
   placeholder?: string | undefined
 }
 
 /**
- * `command="--palette"` fires on every keystroke through the `input` bridge
- * in `runtime.ts` (native `command`/`commandfor` invokes only from a click),
- * filtering the list named by `commandfor`. With the runtime absent the
- * input is an inert text box and every item in the list stays visible —
- * there is nothing to type a filter into, not a broken filter.
+ * A filterable list of destinations: typing filters it, the arrow keys move
+ * through it, Enter or a press follows the chosen item's link. Behaviour is
+ * ui-sdk-remix's `command`.
+ *
+ * A client entry taking its items as data, so it works on a server page.
+ * Inside a dialog's content on a server page it is rendered down to markup
+ * and loses its behaviour, as any entry in another's props does: render
+ * that dialog from client code, as the demo does.
  */
-export function CommandPaletteInput(handle: Handle<CommandPaletteInputProps>) {
-  return () => {
-    const { listId, placeholder = "Type a command…" } = handle.props
+export const CommandPalette = clientEntry(
+  import.meta.url,
+  function CommandPalette(handle: Handle<CommandPaletteProps>) {
+    return () => {
+      const { label, items, placeholder = "Type a command…" } = handle.props
 
-    return (
-      <input
-        aria-controls={listId}
-        autocomplete="off"
-        // command/commandfor via attrs(), not as typed props: remix/component types
-        // <input> against the Invoker Commands spec, which is button-only,
-        // so a text input's command/commandfor — this package's own
-        // convention, read by runtime.ts's input bridge — has no typed home.
-        mix={[inputStyle, attrs({ command: "--palette", commandfor: listId })]}
-        placeholder={placeholder}
-        type="text"
-      />
-    )
-  }
-}
+      // Rendered down for another entry's props: the links, without core.
+      if (flattening(handle)) {
+        return (
+          <div aria-label={label} mix={rootStyle}>
+            {items.map((item) => (
+              <a href={item.href} key={item.value} mix={itemStyle}>
+                {item.label}
+              </a>
+            ))}
+          </div>
+        )
+      }
 
-export interface CommandPaletteListProps {
-  /** Must equal the `CommandPaletteInput`'s `listId` — nothing here mints the pair, so keep them in one place when composing. */
-  id: string
-  children?: RemixNode | undefined
-}
-
-export function CommandPaletteList(handle: Handle<CommandPaletteListProps>) {
-  return () => {
-    const { id, children } = handle.props
-
-    return (
-      <ul id={id} mix={listStyle}>
-        {children}
-      </ul>
-    )
-  }
-}
-
-export interface CommandPaletteItemProps {
-  /** Required: `--palette` toggles `hidden` by id, so an item with none can never be matched back into view once hidden. */
-  id: string
-  /** The text `--palette` matches against, and the visible content when `children` is omitted. */
-  label: string
-  /** Extra matchable text — a shortcut, an alias — that need not appear in `label`. */
-  keywords?: string | undefined
-  href?: string | undefined
-  children?: RemixNode | undefined
-}
-
-/**
- * A row, visible by default: `--palette` hides the ones a query does not
- * match, so a page rendered with the runtime absent shows every item.
- */
-export function CommandPaletteItem(handle: Handle<CommandPaletteItemProps>) {
-  return () => {
-    const { id, label, keywords, href, children } = handle.props
-    const content = children ?? label
-
-    return (
-      <li data-palette-keywords={keywords} data-palette-label={label} id={id}>
-        {href !== undefined ? (
-          <a href={href} mix={itemStyle}>
-            {content}
-          </a>
-        ) : (
-          <button mix={itemStyle} type="button">
-            {content}
-          </button>
-        )}
-      </li>
-    )
-  }
-}
+      return (
+        <command.Context>
+          <div aria-label={label} mix={[rootStyle, command.root()]}>
+            <input mix={[inputStyle, command.input()]} placeholder={placeholder} />
+            <div mix={[listStyle, command.list()]}>
+              {items.map((item) => (
+                <command.ItemContext
+                  key={item.value}
+                  keywords={item.keywords === undefined ? undefined : [...item.keywords]}
+                  value={item.value}
+                >
+                  <a href={item.href} mix={[itemStyle, command.item()]}>
+                    {item.label}
+                  </a>
+                </command.ItemContext>
+              ))}
+            </div>
+          </div>
+        </command.Context>
+      )
+    }
+  },
+)

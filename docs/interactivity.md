@@ -34,10 +34,8 @@ in the package as `docs/llms.txt` and `docs/components/<component>.md`.
 
 | Need | Mechanism | Client JS |
 | --- | --- | --- |
-| Modal | `<dialog>` + `command="show-modal"` / `"close"` / `"request-close"` | none¹ |
-| Dropdown, popover | `popover` + `command="toggle-popover"` | none¹ |
-| Placement | `anchor-name` / `position-anchor` / `position-area` | none, `@supports` fallback |
-| Light dismiss, top layer, focus trap, Esc | `popover` / `showModal()` | none |
+| Dropdown in `FacetFilter` | `popover` + `command="toggle-popover"`, until it moves | none¹ |
+| Placement there | `anchor-name` / `position-anchor` / `position-area` | none, `@supports` fallback |
 | Disclosure | `<details>` / `<summary>` | none |
 | Accordion, one at a time | `<details name="…">` | none |
 | Tooltip | `popover="hint"` + anchor positioning | none |
@@ -46,6 +44,9 @@ in the package as `docs/llms.txt` and `docs/components/<component>.md`.
 | Tab bar | route links with `aria-current`, and a `popovertarget` button for *More* | none |
 | App bar | a link one level up, the rest the page's own controls | none |
 | Menu | ui-sdk-remix's `menu`, as two client entries | on hydration |
+| Popover | ui-sdk-remix's `popover`, as two client entries | on hydration |
+| Modal | ui-sdk-remix's `dialog`, as two client entries; `Close` and `opener` by one delegated click listener | on hydration |
+| Command palette | ui-sdk-remix's `command`, one client entry | on hydration |
 | Combobox | planned — ui-sdk-remix's `combobox` | on hydration |
 
 ¹ plus the compat shim below.
@@ -93,7 +94,6 @@ means one standard vocabulary instead of a private one.
   --set-scheme      persist the light/dark choice
   --toggle-density  persist density
   --dismiss-toast   timing only; dismissal itself is native command="close"
-  --palette         fuzzy filter over a server-rendered command list
 ```
 
 Nothing else ships client code. Import the runtime from its own subpath, never
@@ -103,11 +103,10 @@ it.
 Where a behaviour has real logic, export it as a pure function and test it
 directly rather than through a DOM.
 
-## Ids must not be hand-written
+## Names, not ids
 
-A mismatched or unsupported `commandfor` produces no error, no event, and no
-console warning — a dead click. So a factory binds both halves and there is no
-string to mistype:
+An overlay's halves meet by name, through the one controller `overlays.ts`
+keeps for it, so a factory takes the name once and binds every part:
 
 ```tsx
 const NewTask = overlay("new-task")
@@ -118,13 +117,10 @@ const NewTask = overlay("new-task")
 </NewTask.Dialog>
 ```
 
-Note also that `commandfor` works only on `<button>`. Links and inputs cannot
-be invokers, so a trigger is always a button.
-
-`overlay()` mints an `Invocation`, and `Button`'s `invoke` prop is the only way
-to put `command`/`commandfor` on an element from this package. The type carries
-a module-private brand, so there is no expression outside `overlay()` that
-satisfies it — the rule is held by the type checker rather than by review.
+A name is unique on the page, as an id is; one name asked to be two kinds of
+overlay throws. What still uses `command`/`commandfor` — `CopyButton`,
+`Toaster`, `FacetFilter`, `LiveForm` — mints the pair the same way, through
+an `Invocation` only this package can make, until it moves.
 
 ## Browser baseline
 

@@ -1,7 +1,7 @@
-import { css } from "remix/component"
+import { clientEntry, css } from "remix/component"
 import { overlay } from "../dialog/overlay.tsx"
 import { Text } from "../text/text.tsx"
-import { CommandPaletteInput, CommandPaletteItem, CommandPaletteList } from "./command-palette.tsx"
+import { CommandPalette } from "./command-palette.tsx"
 
 /** Primitives, not tokens: a demo is a page, not a component. */
 const label = css({
@@ -13,32 +13,27 @@ const label = css({
 })
 
 const Palette = overlay("command-palette")
-const listId = "command-palette-list"
 
-export function CommandPaletteDemo() {
+const items = [
+  { value: "new-task", label: "New task", href: "#new-task" },
+  { value: "new-project", label: "New project", href: "#new-project" },
+  { value: "settings", label: "Settings", href: "#settings", keywords: ["preferences", "config"] },
+  { value: "sign-out", label: "Sign out", href: "#sign-out" },
+]
+
+/**
+ * A client entry: the palette has behaviour of its own and sits in the
+ * dialog's content, which a server page would render down to markup.
+ */
+export const CommandPaletteDemo = clientEntry(import.meta.url, function CommandPaletteDemo() {
   return () => (
     <>
-      <p mix={label}>
-        commandpalette: --palette filters a server-rendered list, the match rule is a pure function
-      </p>
+      <p mix={label}>commandpalette: ui-sdk-remix command, filtering links in a dialog</p>
       <Palette.Trigger tone="neutral">Open command palette</Palette.Trigger>
       <Palette.Dialog title="Command Palette">
-        <CommandPaletteInput listId={listId} />
-        <CommandPaletteList id={listId}>
-          <CommandPaletteItem href="#new-task" id="cmd-new-task" label="New task" />
-          <CommandPaletteItem href="#new-project" id="cmd-new-project" label="New project" />
-          <CommandPaletteItem
-            href="#settings"
-            id="cmd-settings"
-            keywords="preferences config"
-            label="Settings"
-          />
-          <CommandPaletteItem href="#sign-out" id="cmd-sign-out" label="Sign out" />
-        </CommandPaletteList>
-        <Text tone="muted">
-          Typing filters the list once hydrated. With the runtime absent every item stays visible.
-        </Text>
+        <CommandPalette items={items} label="Commands" />
+        <Text tone="muted">Type to filter; the arrow keys and Enter choose.</Text>
       </Palette.Dialog>
     </>
   )
-}
+})

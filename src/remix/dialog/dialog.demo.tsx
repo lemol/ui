@@ -24,7 +24,13 @@ export function DialogDemo() {
     <>
       <p mix={label}>dialog: ui-sdk-remix focus, dismissal and top layer; a sheet on a phone</p>
       <Stack gap={4}>
-        <NewTask.Trigger tone="primary">New task</NewTask.Trigger>
+        {/* A GET form's submit: with no script, the page behind the dialog. */}
+        <form method="get">
+          <input name="page" type="hidden" value="new-task" />
+          <NewTask.Trigger tone="primary" type="submit">
+            New task
+          </NewTask.Trigger>
+        </form>
         <More.Trigger tone="neutral">More</More.Trigger>
         <Text>
           Escape, the × or Cancel closes it, and focus goes back to the trigger. The form inside is

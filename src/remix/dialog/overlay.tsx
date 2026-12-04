@@ -54,11 +54,29 @@ interface TriggerEntryProps extends Omit<OverlayButtonProps, "mix"> {
 export const DialogTriggerEntry = clientEntry(
   import.meta.url,
   function DialogTriggerEntry(handle: Handle<TriggerEntryProps>) {
+    let hydrated = false
+
+    // A trigger may be a GET form's submit, the page behind the dialog for a
+    // browser with no script. Once hydrated it is a plain button, so a click
+    // opens the dialog and submits nothing.
+    handle.queueTask(() => {
+      if (hydrated) return
+
+      hydrated = true
+      handle.update()
+    })
+
     return () => {
-      const { name, mix, ...button } = handle.props
+      const { name, mix, type, ...button } = handle.props
       const trigger = dialogParts.trigger({ controller: dialogControllerOf(name) })
 
-      return <Button {...button} mix={[mix as MixInput<HTMLButtonElement> | undefined, trigger]} />
+      return (
+        <Button
+          {...button}
+          mix={[mix as MixInput<HTMLButtonElement> | undefined, trigger]}
+          type={hydrated ? "button" : type}
+        />
+      )
     }
   },
 )

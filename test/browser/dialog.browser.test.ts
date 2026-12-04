@@ -61,3 +61,16 @@ test("opens from an opener inside a popover's content", async () => {
     expect(errors).toEqual([])
   })
 })
+
+test("a trigger that is a GET form's submit opens the dialog, not the page", async () => {
+  await withPage(async (page, baseUrl) => {
+    await page.goto(`${baseUrl}/c/dialog`)
+    await page.waitForSelector('button[aria-haspopup="dialog"][data-slot="dialog-trigger"]')
+
+    const before = page.url()
+
+    await page.getByRole("button", { name: "New task", exact: true }).click()
+    await page.waitForSelector(`${panel}[data-open]`)
+    expect(page.url()).toBe(before)
+  })
+})

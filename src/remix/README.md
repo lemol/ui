@@ -379,6 +379,10 @@ the menu or popover it sits in before the dialog opens. On a link it leaves
 a click with a modifier key, or another button, to the link, so the page
 still opens in a new tab.
 
+`Trigger` may be a GET form's submit, the dialog's own page for a browser
+with no script: once hydrated it renders as a plain button, so a click opens
+the dialog and submits nothing.
+
 `defaultOpen` opens the dialog as the page hydrates: a server page
 answering a refused form draws the dialog holding the form and its errors,
 open.

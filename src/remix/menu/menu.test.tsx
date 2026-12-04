@@ -18,48 +18,63 @@ const keywords = new Set([
   "not-allowed",
   "solid",
   "1px",
+  "0",
 ])
 
+const viewMenu = () => {
+  const View = menu("view-menu")
+
+  return (
+    <>
+      <View.Trigger>View</View.Trigger>
+      <View.List>
+        <MenuItem href="#a">A</MenuItem>
+        <MenuSeparator />
+        <MenuItem disabled>B</MenuItem>
+      </View.List>
+    </>
+  )
+}
+
+/** The props each client entry on the page crosses to the browser with. */
+const entryProps = (html: string): unknown[] => {
+  const data = /<script type="application\/json" id="rmx-data">(.*?)<\/script>/s.exec(html)?.[1]
+  const entries = (JSON.parse(data ?? "{}") as { h?: Record<string, { props: unknown }> }).h ?? {}
+
+  return Object.values(entries).map((entry) => entry.props)
+}
+
 describe("menu", () => {
-  it("binds a trigger to a role=menu surface, with one string written once", async () => {
-    const View = menu("view-menu")
-    const markup = markupOf(
-      await renderToHtml(
-        <>
-          <View.Trigger>View</View.Trigger>
-          <View.List>
-            <MenuItem href="#a">A</MenuItem>
-          </View.List>
-        </>,
-      ),
-    )
+  it("renders its trigger and its list as two client entries", async () => {
+    const html = await renderToHtml(viewMenu())
 
-    expect(markup).toContain('command="toggle-popover"')
-    expect(markup).toContain('commandfor="view-menu"')
-    expect(markup).toContain('role="menu"')
+    expect([...html.matchAll(/<!-- rmx:h:/g)]).toHaveLength(2)
+    expect(html).toContain('"exportName":"MenuTriggerEntry"')
+    expect(html).toContain('"exportName":"MenuListEntry"')
   })
 
-  it("exposes the id it minted, matching the underlying popover", () => {
-    expect(menu("view-menu").id).toBe("view-menu")
+  // Both entries are keyed by the factory's name, which is how the two
+  // halves find one controller in the browser.
+  it("gives both entries the menu's name", async () => {
+    const props = entryProps(await renderToHtml(viewMenu())) as { name?: string }[]
+
+    expect(props.map((entry) => entry.name)).toEqual(["view-menu", "view-menu"])
   })
 
-  it("renders complete, clickable markup with no script", async () => {
-    const View = menu("view-menu")
-    const html = await renderToHtml(
-      <>
-        <View.Trigger>View</View.Trigger>
-        <View.List>
-          <MenuItem href="#a">A</MenuItem>
-          <MenuItem>B</MenuItem>
-        </View.List>
-      </>,
-    )
+  // The browser throws on a serialised mixin that is not css(), so a row
+  // that attached ui-sdk-remix's own mixin on the server would break the page.
+  it("crosses to the browser with css() mixins only", async () => {
+    const serialised = JSON.stringify(entryProps(await renderToHtml(viewMenu())))
 
-    expect(html).not.toContain("<script")
-    const markup = markupOf(html)
+    expect(serialised).toContain('"$rmxMixin":"css"')
+    expect(serialised).not.toContain('"$rmxMixin":null')
+  })
 
-    expect(markup).toContain('href="#a"')
-    expect(markup).toContain("<button")
+  it("renders a closed role=menu list, hidden until it opens", async () => {
+    const markup = markupOf(await renderToHtml(viewMenu()))
+
+    expect(markup).toMatch(/<div[^>]*data-slot="menu-content"[^>]*role="menu"[^>]*hidden/)
+    expect(markup).toContain("data-closed")
   })
 
   it("renders a link item as an anchor and a bare item as a button, both role=menuitem", async () => {
@@ -72,15 +87,19 @@ describe("menu", () => {
       ),
     )
 
-    expect(markup).toContain('<a href="#a"')
+    expect(markup).toMatch(/<a [^>]*href="#a"/)
     expect(markup).toContain("<button")
     expect([...markup.matchAll(/role="menuitem"/g)]).toHaveLength(2)
+    expect([...markup.matchAll(/data-ui-menu-item/g)]).toHaveLength(2)
   })
 
-  it("disables a button item without breaking a link item", async () => {
+  // A menu's disabled rows stay focusable; a native `disabled` would also
+  // survive hydration and keep core from focusing the row.
+  it("disables an item with aria-disabled, never the native attribute", async () => {
     const markup = markupOf(await renderToHtml(<MenuItem disabled>Zoom in</MenuItem>))
 
-    expect(markup).toContain("disabled")
+    expect(markup).toContain('aria-disabled="true"')
+    expect(markup).not.toMatch(/\sdisabled[\s>=]/)
   })
 
   it("renders a separator", async () => {
@@ -90,38 +109,37 @@ describe("menu", () => {
     expect(markup).toContain("<hr")
   })
 
-  it("reads only its own tokens and structural keywords", async () => {
+  // The trigger is a Button and reads --ui-btn-*, which Button's own test
+  // covers, so this renders the list alone.
+  it("reads only its own and the popover's tokens, and structural keywords", async () => {
+    const View = menu("view-menu")
     const html = await renderToHtml(
-      <>
+      <View.List>
         <MenuItem href="#a">A</MenuItem>
-        <MenuItem disabled>B</MenuItem>
         <MenuSeparator />
-      </>,
+        <MenuItem disabled>B</MenuItem>
+      </View.List>,
     )
 
-    const styles = stylesOf(html)
-    const offenders = valuesOf(styles).filter(
-      (value) => !keywords.has(value) && !/^var\(--ui-menu-[\w-]+\)$/.test(value),
-    )
+    // What is left of a value once its tokens are taken out must be keywords,
+    // the transitioned properties' names, or the arithmetic around a token.
+    const literal = (value: string) =>
+      value
+        .replaceAll(/var\(--ui-(menu|popover)-[\w-]+\)/g, "")
+        .split(/[\s,()*]+/)
+        .filter((word) => word !== "" && !keywords.has(word))
+        .filter((word) => !["calc", "-1", "opacity", "translate"].includes(word))
+
+    const offenders = valuesOf(stylesOf(html)).filter((value) => literal(value).length > 0)
 
     expect(offenders).toEqual([])
   })
 
   it("reads every token it declares, and declares every one it reads", async () => {
-    const View = menu("view-menu")
-    const html = await renderToHtml(
-      <>
-        <View.Trigger>View</View.Trigger>
-        <View.List>
-          <MenuItem href="#a">A</MenuItem>
-          <MenuItem disabled>B</MenuItem>
-          <MenuSeparator />
-        </View.List>
-      </>,
-    )
-
     const read = new Set(
-      [...stylesOf(html).matchAll(/var\(--(ui-menu-[\w-]+)\)/g)].map((match) => match[1] ?? ""),
+      [...stylesOf(await renderToHtml(viewMenu())).matchAll(/var\(--(ui-menu-[\w-]+)\)/g)].map(
+        (match) => match[1] ?? "",
+      ),
     )
 
     expect([...read].sort()).toEqual(Object.keys(menuTokens).sort())

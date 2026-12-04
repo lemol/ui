@@ -420,7 +420,11 @@ describe("the motion route", () => {
   it("works with the no-JS toggle on", async () => {
     const page = await html("/pages/motion?nojs")
 
-    expect(page).not.toContain("<script")
+    // The page draws a Menu, whose client entries leave an import map and
+    // their props as data; `nojs` drops every script that runs.
+    const scripts = [...page.matchAll(/<script\b[^>]*>/g)].map((match) => match[0])
+
+    expect(scripts.filter((tag) => !/type="(importmap|application\/json)"/.test(tag))).toEqual([])
     expect(page).toContain(">Confirm</h2>")
   })
 

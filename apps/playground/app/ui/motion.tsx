@@ -247,7 +247,7 @@ export function MotionPage(handle: Handle<MotionPageProps>) {
 
         <Section
           eyebrow="Menu"
-          note="The menu enters with the native starting-style transition. A size morph needs interpolate-size and is deferred."
+          note="The menu enters and leaves on the data-starting-style and data-ending-style ui-sdk-remix sets for one transition each, and waits for the exit before hiding it. A size morph needs interpolate-size and is deferred."
           title="Menu"
         >
           <Views.Trigger tone="neutral">View</Views.Trigger>

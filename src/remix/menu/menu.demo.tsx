@@ -15,7 +15,7 @@ const View = menu("view-menu")
 export function MenuDemo() {
   return () => (
     <>
-      <p mix={label}>menu: a list of role="menuitem" rows over a native popover</p>
+      <p mix={label}>menu: arrow keys, typeahead and Escape, from ui-sdk-remix</p>
       <View.Trigger tone="neutral">View</View.Trigger>
       <View.List>
         <MenuItem href="#word-wrap">Word wrap</MenuItem>

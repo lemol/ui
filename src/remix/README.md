@@ -4,7 +4,8 @@ Remix 3 components, and the `--ui-*` token contract a component declares beside
 itself. Also `ThemeStyle`, which puts an emitted stylesheet into the document,
 and the two files that are the whole of this repo's hand-written client code.
 
-Sits on the `design` layer and `remix/component`, and on nothing else.
+Sits on the `design` layer, `remix/component` and ui-sdk-remix, and on nothing
+else.
 
 ## Entry points
 
@@ -15,6 +16,10 @@ Sits on the `design` layer and `remix/component`, and on nothing else.
 | `@lemol/ui/remix/runtime` | The single capture-phase `command` listener. | Yes. |
 | `@lemol/ui/remix/compat` | The Invoker Commands backfill. | Yes. |
 | `@lemol/ui/remix/demos` | The demo for each component, for the playground. | No. |
+
+`Menu` is the exception to the first row: its two halves are client entries
+of their own, so a page that draws one loads `menu/menu.tsx`, `Button` and
+`ui-sdk-remix/menu`, not the barrel.
 
 **Import the runtime from its own subpath, never from the barrel** — otherwise
 the bundle pulls the component library in behind it. A client entry takes
@@ -411,19 +416,35 @@ beside its trigger at every width, as a note about something should.
 
 ### `Menu` and `menu()`
 
-A `Popover` with `role="menu"` and rows of `role="menuitem"` — checked against
-`remix/component/menu` first and built without it: that package's `Menu` owns a
-JS-`Context`-driven popover of its own, not `[popover]` plus
-`command="toggle-popover"`, so building on it would trade the native-first
-open/close this layer exists to guarantee for a keyboard model outside the six
-hand-written behaviours the M2 plan budgets for. `Tab` reaches every row with
-the runtime absent; there is no roving-tabindex or typeahead enhancement.
+The first component built on ui-sdk-remix: its `menu` carries the behaviour —
+arrow keys, typeahead, Escape and outside-press dismissal, focus returned to
+the trigger, the top layer and placement — and this component the look.
 
-`MenuItem` renders an `<a>` when given `href`, a `<button>` otherwise.
+`menu(name)` returns `{ Trigger, List }`, and both are **client entries**: the
+menu works once the page has run `run()` from `remix/component`, and does
+nothing before it. The two halves can sit anywhere on the page, so they share
+no component context; they meet through a ui-sdk-remix controller this module
+keeps per `name`, which is why `name` must be unique on the page. A page's
+asset server must serve `@lemol/ui`, `ui-sdk-remix` and `@ui-sdk/core`.
+
+`MenuItem` renders an `<a>` when given `href`, a `<button>` otherwise, each
+`role="menuitem"`. It cannot attach ui-sdk-remix's item mixin itself: rows are
+`List`'s props, which cross to the browser serialised, and the browser throws
+on any serialised mixin but `css()`. So a row carries `data-ui-menu-item`, and
+`List`, re-rendering in the browser, adds the mixin there. For the same reason
+`MenuItem`'s `mix` takes `css()` only, and `Trigger` and `List` take no `mix`
+at all — restyle them through their tokens. A disabled row is `aria-disabled`,
+not `disabled`, so the arrow keys still reach it.
 `MenuSeparator` is an `<hr>` — its role is implicit, so none is written.
 
-Eleven tokens in `menu/tokens.ts`; the surface itself reads `--ui-popover-*`.
-A menu is minted `{ sheet: true }`: on a narrow screen it is an action sheet.
+The surface reads `--ui-popover-*` and the rows `--ui-menu-*`, highlighted on
+core's `data-highlighted`, which follows the pointer and the keys alike. Entry
+and exit run on core's `data-starting-style` and `data-ending-style`. Core
+positions the list inline, so `--ui-popover-anchor-gap` and
+`--ui-popover-position-area` do not reach a menu, and it is not yet a sheet on
+a narrow screen: both wait for Popover's own move onto ui-sdk-remix.
+
+Eleven tokens in `menu/tokens.ts`.
 
 ### Sheets
 
@@ -775,7 +796,9 @@ the `rmx` layer exists — and `@layer rmx-reset, base, rmx;` then registers
 - **Native first.** Check the ladder in
   [interactivity.md](../../docs/interactivity.md#the-ladder) before writing DOM
   code.
-- **No build step, and `remix` is the only peer.**
+- **No build step, and `remix` is the only peer.** `ui-sdk-remix` and
+  `@ui-sdk/core` are dependencies, and this is the one layer that imports
+  them: from a component's own entry (`ui-sdk-remix/menu`), never the barrel.
 
 ## Structure
 

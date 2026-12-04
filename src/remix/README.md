@@ -460,8 +460,9 @@ asset server must serve `@lemol/ui`, `ui-sdk-remix` and `@ui-sdk/core`.
 `List`'s props, which cross to the browser serialised, and the browser throws
 on any serialised mixin but `css()`. So a row carries `data-ui-menu-item`, and
 `List`, re-rendering in the browser, adds the mixin there. For the same reason
-`MenuItem`'s `mix` takes `css()` only, and `Trigger` and `List` take no `mix`
-at all — restyle them through their tokens. A disabled row is `aria-disabled`,
+`MenuItem`'s `mix` takes `css()` only, as does `Trigger`'s on a server page
+(anything goes in client code); `List` takes no `mix` — restyle it through
+its tokens. A disabled row is `aria-disabled`,
 not `disabled`, so the arrow keys still reach it.
 `MenuSeparator` is an `<hr>` — its role is implicit, so none is written.
 

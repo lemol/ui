@@ -168,11 +168,13 @@ that.
    `css()` (`unserializableMixin` in the frame runtime). Children are props,
    so a row cannot attach `menu.item()` on the server. Instead `MenuItem`
    marks its element (`data-ui-menu-item`) and `List`, re-rendering in the
-   browser, adds the mixin to each marked host element. Consequences: the
-   entry halves take no `mix` (their prop types now refuse one), `MenuItem`'s
-   `mix` takes `css()` only, and a row holding behaviour of its own — a
-   dialog's trigger inside a menu, say — must be a client entry itself. That
-   last case is untested; `overlay()`'s step tests it.
+   browser, adds the mixin to each marked host element. Consequences:
+   `MenuItem`'s `mix` takes `css()` only, and a row cannot hold behaviour of
+   its own. (The entry halves first refused `mix`; the Dialog step let
+   triggers take it again, `css()` on a server page, through an opaque
+   `Crossing` type. And a dialog's trigger in a menu row turned out not to
+   work at all: the row opens the dialog by name, through `opener` — see
+   "What the Dialog step found".)
 3. **A copied element must keep `mix` flat.** Remix flattens `mix` when JSX
    makes an element; an element copied by spread skips that, and a nested
    array fails with "Invalid mix prop".

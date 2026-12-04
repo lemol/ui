@@ -155,7 +155,7 @@ const withItems = (node: RemixNode, count: { next: number }): RemixNode => {
  */
 export type MenuTriggerProps = Omit<ButtonProps, "invoke">
 
-/** No `mix`, for the reason `MenuTriggerProps` gives: set `--ui-popover-*`. */
+/** No `mix`: restyle the surface through `--ui-popover-*`. */
 export interface MenuListProps {
   children?: RemixNode | undefined
 }

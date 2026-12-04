@@ -242,27 +242,28 @@ a property of the control goes through its token.
 
 One facet of a filtered collection, as a data table's toolbar draws it: a
 dashed button naming what it narrows by, which shows the chosen value once
-there is one, and opens the choices in a native popover through
-`command="toggle-popover"`. Each choice is a **link** to the page with that
-value set, written by the server — choosing is a navigation the browser already
-makes, and the runtime can make it in place — so there is no client state and
-nothing to submit. A facet a list cannot enumerate passes a form of its own as
-children. `name` is the id stem for the list and its anchor, used verbatim as
-`overlay()` uses its name, and both halves of the `commandfor` pair are bound
-from it.
+there is one and opens the choices. Each choice is a **link** to the page
+with that value set, written by the server — choosing is a navigation the
+browser already makes, and the runtime can make it in place — so there is no
+client state and nothing to submit. A facet a list cannot enumerate passes a
+form of its own as children.
 
-Built on `invoke()` rather than `popover()`'s trigger, because the dashed edge
-is a border style `Button` declares, which `mix` cannot reliably override. The
-list is anchored under the trigger's start edge and carries Popover's entry and
-exit. Forty-four tokens in `facet-filter/tokens.ts`.
+Behaviour is ui-sdk-remix's: a `menu` over the choices — arrow keys,
+typeahead, Enter follows the link, a sheet on a phone — or a `popover` round
+the form, which the trigger names with `aria-haspopup="dialog"`. The choices
+are core's radio items, or its checkbox items once more than one value is
+chosen, since the trigger then shows several; core writes their roles and
+checked state from what the server says is chosen. One client entry draws the
+trigger and the list together, so `name` is written once; it keys the facet's
+behaviour, so it must be unique on the page. The list renders only while
+open; `FacetChoices` is what it holds, plain until the entry gives it core's
+parts.
 
-The choices read as a menu: `role="menu"`, each row `menuitemradio`, or
-`menuitemcheckbox` once more than one value is chosen, since the trigger then
-shows several. The keyboard model is `Tab` through the links, as `Menu`'s is:
-no arrow keys and no typeahead, the trade-off a native popover of links makes
-with no script. A facet with no options holds a form, so its list is a
-`dialog` named by the facet's label, which is what its trigger's
-`aria-haspopup` says it opens.
+The trigger is a plain `<button>` rather than a `Button`, because the dashed
+edge is a border style `Button` declares, which `mix` cannot reliably
+override. Its `mix` takes `css()` on a server page. Core places the list under
+the trigger's start edge; entry and exit run on its `data-starting-style` and
+`data-ending-style`. Forty-three tokens in `facet-filter/tokens.ts`.
 
 ### `TabBar`
 
@@ -487,9 +488,9 @@ gesture closing it. Core places and moves it; `sheetLook()` in
 its foot clear of the home indicator. `closeSheets()` closes whatever is open
 as one, for an app's navigation.
 
-`FacetFilter`'s list is still a native popover and a sheet under
-`sheetBreakpoint` (40rem), through `sheetRules()`, until it moves. Five
-tokens in `sheet/tokens.ts`, shared by every sheet.
+`FacetFilter`'s list is a sheet the same way. Two tokens in
+`sheet/tokens.ts`, shared by every sheet. `sheetBreakpoint` (40rem) stays
+exported for an app's own page layout; no overlay reads it.
 
 ### `Shortcut`
 

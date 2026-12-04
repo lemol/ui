@@ -243,8 +243,8 @@ module made hydration render an entry twice. Name components uniquely.
    styles arrive when it first opens.
 3. **A sheet is core's on a small touch screen** (`presentation: "auto"`),
    not under `sheetBreakpoint`. `sheetLook()` gives it this package's look
-   under `[data-presentation="sheet"]`; `sheetRules()` stays for `Dialog`
-   until it moves.
+   under `[data-presentation="sheet"]`; `sheetRules()` stayed for
+   `FacetFilter` until it moved.
 4. **One name, one overlay.** `overlays.ts` keeps one controller per name
    for menus, popovers and dialogs alike, and throws when a name is asked to
    be two kinds — a mistake that used to be a silent duplicate id.
@@ -274,6 +274,27 @@ module made hydration render an entry twice. Name components uniquely.
    `attrs()` mixin into the dialog's content, which a server page loses, so
    it went onto `command` with the dialog: one data-driven client entry,
    core's filter in place of `match.ts`, the `--palette` command retired.
+
+## What the FacetFilter step found
+
+1. **A row's role is core's to write.** `menu.item()` sets
+   `role="menuitem"` on the element as it mounts, over any role the markup
+   gave it, so the choices are core's `radioItem()` in a `radioGroup()`, or
+   `checkboxItem()` once more than one value is chosen: core writes
+   `menuitemradio`/`menuitemcheckbox` and `aria-checked` itself. Enter on one
+   still follows its link.
+2. **A controlled radio group's `value` does not reach its items** when
+   given through `menu.RadioGroupContext`; `defaultValue` does. The list
+   remounts on every open, so a default is always the server's. Upstream bug
+   to fix in ui-sdk-remix; a controlled checkbox item's `checked` works.
+3. **One entry, both halves.** Trigger and list sit side by side, so one
+   client entry draws both under one root and takes the facet's options as
+   data. What the list holds is `FacetChoices`, plain markup a server test can
+   render, given core's parts only inside the entry.
+4. **The native sheet is gone.** FacetFilter was the last user of
+   `sheetRules()`/`sheetMedia`; with them went three sheet tokens (backdrop,
+   duration, easing) and `--ui-facet-surface-offset`, which core's placement
+   replaced.
 
 ## Tests
 

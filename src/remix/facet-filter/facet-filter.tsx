@@ -1,25 +1,32 @@
-import { type Handle, type MixInput, type RemixNode } from "remix/component"
+import { clientEntry, type Handle, type MixInput, type RemixNode } from "remix/component"
+import { createMenuController, MenuContent, menu as menuParts } from "ui-sdk-remix/menu"
+import {
+  createPopoverController,
+  PopoverContent,
+  popover as popoverParts,
+} from "ui-sdk-remix/popover"
 import { css } from "../css.ts"
-import { invoke } from "../invocation.ts"
-import { sheetMedia, sheetRules } from "../sheet/sheet.ts"
+import { flattening } from "../flattening.ts"
+import { controllerFor, type Crossing, overlayAttribute } from "../overlays.ts"
+import { sheetLook } from "../sheet/sheet.ts"
 
 /**
  * One facet of a filtered collection, as a data table's toolbar draws it: a
  * dashed button naming what it narrows by, which shows the chosen value once
- * there is one and opens the choices in a native popover.
+ * there is one and opens the choices.
  *
  * Each choice is a link to the page's own URL with that value set, written by
  * the server, so choosing is a navigation the browser already knows how to
- * make and the runtime can make in place: no client state, nothing to submit,
- * and the popover opens with no script through `command="toggle-popover"`.
+ * make and the runtime can make in place: no client state, nothing to submit.
  * A facet a list cannot enumerate, such as a free-text tag, passes a form of
  * its own as children instead of options.
  *
- * Built on `invoke()` rather than `popover()`'s trigger, because the trigger
- * is not a `Button`: its dashed edge is a border style `Button` declares
- * itself, which `mix` cannot reliably override. Both halves of the
- * `commandfor` pair are bound here from the one `name`, so neither is a
- * string a caller writes twice.
+ * Behaviour is ui-sdk-remix's: a `menu` over the choices — arrow keys,
+ * typeahead, Enter follows the link — or a `popover` round the form. One
+ * client entry draws the trigger and the list together, so they share a root
+ * and no name needs writing twice. The trigger is a plain `<button>` rather
+ * than a `Button`: its dashed edge is a border style `Button` declares itself,
+ * which `mix` cannot reliably override.
  */
 export interface FacetOption {
   readonly value: string
@@ -89,9 +96,12 @@ const valueStyle = css({
 })
 
 /**
- * The list: a popover anchored under the trigger's start edge, with
- * Popover's entry and exit (docs/motion.md): the `transition` shorthand twice,
- * `@starting-style` on the open state, `display` only inside it.
+ * The list. Placement and the top layer are core's: it writes `position`,
+ * `inset`, `left` and `top` inline as it opens, so nothing here sets them.
+ * `display` is set only where the list is not `hidden`, because core keeps a
+ * closing list in the page with `hidden`. Entry and exit are core's
+ * `data-starting-style` and `data-ending-style`, each set for one transition.
+ * On a small touch screen core presents the list as a sheet.
  */
 const surfaceStyle = css({
   minInlineSize: "var(--ui-facet-surface-min-inline-size)",
@@ -104,21 +114,11 @@ const surfaceStyle = css({
   background: "var(--ui-facet-surface-bg)",
   color: "var(--ui-facet-surface-ink)",
   boxShadow: "var(--ui-facet-surface-shadow)",
-  opacity: 0,
-  translate: enter,
+  outline: "none",
   transition: `opacity ${timing}, translate ${timing}`,
-  "&": {
-    transition: `opacity ${timing}, translate ${timing}, overlay ${duration} allow-discrete, display ${duration} allow-discrete`,
-  },
-  "&:popover-open": { display: "grid", opacity: 1, translate: "0" },
-  "@starting-style": { "&:popover-open": { opacity: 0, translate: enter } },
-  "@supports (anchor-name: --a)": {
-    positionArea: "bottom span-right",
-    positionTryFallbacks: "flip-block, flip-inline",
-    margin: "var(--ui-facet-surface-offset) 0 0 0",
-  },
-  // The choices are a list a thumb picks from: a sheet on a narrow screen.
-  [sheetMedia]: sheetRules("&:popover-open", "var(--ui-facet-surface-pad)"),
+  "&:not([hidden])": { display: "grid" },
+  "&[data-starting-style], &[data-ending-style]": { opacity: 0, translate: enter },
+  ...sheetLook("var(--ui-facet-surface-pad)"),
 })
 
 const optionStyle = css({
@@ -132,7 +132,9 @@ const optionStyle = css({
   fontSize: "var(--ui-facet-font-size)",
   textDecoration: "none",
   whiteSpace: "nowrap",
-  "&:hover, &:focus-visible": { background: "var(--ui-facet-option-bg-hover)" },
+  outline: "none",
+  // Core's highlight, which follows the pointer and the arrow keys alike.
+  "&[data-highlighted]": { background: "var(--ui-facet-option-bg-hover)" },
 })
 
 /** The tick box: empty, or filled with a tick for the chosen value. */
@@ -146,7 +148,7 @@ const checkStyle = css({
   borderWidth: "var(--ui-facet-border-width)",
   borderColor: "var(--ui-facet-check-border)",
   borderRadius: "var(--ui-facet-check-radius)",
-  "[aria-checked=true] > &": {
+  "&[data-checked]": {
     borderColor: "var(--ui-facet-check-bg-on)",
     background: "var(--ui-facet-check-bg-on)",
     color: "var(--ui-facet-check-ink-on)",
@@ -210,9 +212,9 @@ function Tick() {
 
 export interface FacetFilterProps {
   /**
-   * The id stem: the list's id and its anchor. Used verbatim, as `overlay()`
-   * uses its name, so it must be unique on the page and the same on every
-   * render — derive it from the facet, never from a counter.
+   * Keys the facet's behaviour, as `menu()`'s name does: unique on the page
+   * and the same on every render — derive it from the facet, never from a
+   * counter.
    */
   readonly name: string
   /** What the facet narrows by: *Status*, *Project*. */
@@ -229,57 +231,107 @@ export interface FacetFilterProps {
   readonly clearLabel?: string | undefined
   /** In place of options, or after them: a form of the facet's own. */
   readonly children?: RemixNode | undefined
-  /** Adds properties FacetFilter does not declare, to the trigger. */
+  /**
+   * Adds properties FacetFilter does not declare, to the trigger: `css()` on
+   * a server page, anything in client code.
+   */
   readonly mix?: MixInput<HTMLButtonElement> | undefined
 }
 
-export function FacetFilter(handle: Handle<FacetFilterProps>) {
+interface FacetFilterEntryProps extends Omit<FacetFilterProps, "mix"> {
+  readonly mix?: Crossing | undefined
+}
+
+interface FacetChoicesProps {
+  readonly options?: ReadonlyArray<FacetOption> | undefined
+  readonly clear?: string | undefined
+  readonly clearLabel?: string | undefined
+  readonly children?: RemixNode | undefined
+  /** Each row's behaviour: core's radio or checkbox item, writing its role and state. */
+  readonly item?: ((option: FacetOption) => MixInput<HTMLAnchorElement>) | undefined
+  /** The way back's behaviour. */
+  readonly clearItem?: MixInput<HTMLAnchorElement> | undefined
+  /** Wraps the rows: the radio group they belong to, when they are radios. */
+  readonly group?: ((rows: RemixNode) => RemixNode) | undefined
+}
+
+/**
+ * What the list holds, as it renders once open: a link per value, the
+ * facet's own form, and the way back under a rule. Plain markup until the
+ * entry hands it core's parts, which write each row's role and checked state.
+ */
+export function FacetChoices(handle: Handle<FacetChoicesProps>) {
   return () => {
-    const {
-      name,
-      label,
-      icon,
-      options = [],
-      value,
-      clear,
-      clearLabel,
-      children,
-      mix,
-    } = handle.props
+    const { options = [], clear, clearLabel, children, item, clearItem, group } = handle.props
 
-    const anchor = `--ui-facet-anchor-${name}`
-    const toggle = invoke("toggle-popover", name)
-    // With no options the list holds the facet's own form, so it is a dialog
-    // named for the facet rather than a menu.
-    const form = options.length === 0
-    const chosen = options.filter((option) => option.selected === true)
-    // A radio group holds one value; a facet showing several is a set of checks.
-    const itemRole = chosen.length > 1 ? "menuitemcheckbox" : "menuitemradio"
-    const shown =
-      value ??
-      (chosen.length > 2
-        ? `${chosen.length} selected`
-        : chosen.length > 0
-          ? chosen.map((option) => option.label)
-          : undefined)
-
-    const active = shown !== undefined
+    const rows = options.map((option) => (
+      <a href={option.href} key={option.value} mix={[optionStyle, item?.(option)]}>
+        <span data-checked={option.selected === true ? "" : undefined} mix={checkStyle}>
+          {option.selected === true ? <Tick /> : null}
+        </span>
+        {option.icon}
+        <span>{option.label}</span>
+        {option.count === undefined ? null : <span mix={countStyle}>{option.count}</span>}
+      </a>
+    ))
 
     return (
       <>
-        <button
-          aria-haspopup={form ? "dialog" : "menu"}
-          command={toggle.command}
-          commandfor={toggle.commandfor}
-          data-facet={name}
-          data-facet-active={active ? "" : undefined}
-          mix={[triggerStyle, mix]}
-          // The anchor is the one declaration that differs per facet, so it
-          // rides in the style attribute and every facet shares one block.
-          // An engine without anchor positioning drops the property unread.
-          style={`anchor-name: ${anchor}`}
-          type="button"
-        >
+        {options.length === 0 ? null : group === undefined ? rows : group(rows)}
+        {children}
+        {clear === undefined ? null : (
+          <>
+            <hr mix={ruleStyle} />
+            <a href={clear} mix={[optionStyle, clearItem]}>
+              {clearLabel ?? "Clear filter"}
+            </a>
+          </>
+        )}
+      </>
+    )
+  }
+}
+
+/** The list's shell, for tests: it renders only while open. Not published. */
+export const facetSurfaceStyle = surfaceStyle
+
+/** The facet's client entry: its trigger and its list, under one root. */
+export const FacetFilterEntry = clientEntry(
+  import.meta.url,
+  function FacetFilterEntry(handle: Handle<FacetFilterEntryProps>) {
+    return () => {
+      const {
+        name,
+        label,
+        icon,
+        options = [],
+        value,
+        clear,
+        clearLabel,
+        children,
+        mix,
+      } = handle.props
+
+      // With no options the list holds the facet's own form, so it is a
+      // dialog named for the facet rather than a menu.
+      const form = options.length === 0
+      const chosen = options.filter((option) => option.selected === true)
+      // A radio group holds one value; a facet showing several is a set of
+      // checks. Either way the server says what is chosen, and choosing is
+      // the link's navigation.
+      const checks = chosen.length > 1
+      const shown =
+        value ??
+        (chosen.length > 2
+          ? `${chosen.length} selected`
+          : chosen.length > 0
+            ? chosen.map((option) => option.label)
+            : undefined)
+
+      const active = shown !== undefined
+
+      const face = (
+        <>
           {icon ?? <PlusMark />}
           <span>{label}</span>
           {active ? (
@@ -296,45 +348,108 @@ export function FacetFilter(handle: Handle<FacetFilterProps>) {
               )}
             </>
           ) : null}
-        </button>
-        <div
-          aria-label={form ? label : undefined}
-          data-sheet=""
-          id={name}
-          mix={surfaceStyle}
-          popover="auto"
-          role={form ? "dialog" : undefined}
-          style={`position-anchor: ${anchor}`}
-        >
-          {form ? null : (
-            <div aria-label={label} role="menu">
-              {options.map((option) => (
-                <a
-                  aria-checked={option.selected === true ? "true" : "false"}
-                  href={option.href}
-                  key={option.value}
-                  mix={optionStyle}
-                  role={itemRole}
-                >
-                  <span mix={checkStyle}>{option.selected === true ? <Tick /> : null}</span>
-                  {option.icon}
-                  <span>{option.label}</span>
-                  {option.count === undefined ? null : <span mix={countStyle}>{option.count}</span>}
-                </a>
-              ))}
-            </div>
-          )}
-          {children}
-          {clear === undefined ? null : (
-            <>
-              <hr mix={ruleStyle} />
-              <a href={clear} mix={optionStyle}>
-                {clearLabel ?? "Clear filter"}
-              </a>
-            </>
-          )}
-        </div>
-      </>
-    )
+        </>
+      )
+
+      const triggerProps = {
+        "data-facet": name,
+        "data-facet-active": active ? "" : undefined,
+        type: "button" as const,
+      }
+
+      const own = mix as MixInput<HTMLButtonElement> | undefined
+
+      // Rendered down for another entry's props, which the browser replaces.
+      if (flattening(handle)) {
+        return (
+          <button {...triggerProps} mix={[triggerStyle, own]}>
+            {face}
+          </button>
+        )
+      }
+
+      if (form) {
+        const controller = controllerFor("popover", name, () => createPopoverController())
+
+        return (
+          <popoverParts.Context controller={controller} presentation="auto">
+            <button
+              {...triggerProps}
+              aria-haspopup="dialog"
+              mix={[triggerStyle, own, popoverParts.trigger({ controller })]}
+            >
+              {face}
+            </button>
+            <PopoverContent
+              {...{ [overlayAttribute]: name }}
+              align="start"
+              aria-label={label}
+              mix={surfaceStyle}
+            >
+              <FacetChoices clear={clear} clearLabel={clearLabel}>
+                {children}
+              </FacetChoices>
+            </PopoverContent>
+          </popoverParts.Context>
+        )
+      }
+
+      const controller = controllerFor("menu", name, () => createMenuController())
+
+      return (
+        <menuParts.Context controller={controller} presentation="auto">
+          <button {...triggerProps} mix={[triggerStyle, own, menuParts.trigger({ controller })]}>
+            {face}
+          </button>
+          <MenuContent
+            {...{ [overlayAttribute]: name }}
+            align="start"
+            aria-label={label}
+            mix={surfaceStyle}
+          >
+            <FacetChoices
+              clear={clear}
+              clearLabel={clearLabel}
+              clearItem={menuParts.item({ value: "\u0000clear" })}
+              group={(rows) =>
+                checks ? (
+                  rows
+                ) : (
+                  // `defaultValue`: core ignores a controlled `value` given
+                  // here, and the list remounts on every open, so its default
+                  // is always the server's.
+                  <menuParts.RadioGroupContext
+                    defaultValue={chosen[0]?.value ?? null}
+                    name={`${name}-choice`}
+                  >
+                    <div mix={menuParts.radioGroup()}>{rows}</div>
+                  </menuParts.RadioGroupContext>
+                )
+              }
+              item={(option) =>
+                checks
+                  ? menuParts.checkboxItem({
+                      value: option.value,
+                      checked: option.selected === true,
+                      closeOnSelect: true,
+                    })
+                  : menuParts.radioItem({ value: option.value, closeOnSelect: true })
+              }
+              options={options}
+            >
+              {children}
+            </FacetChoices>
+          </MenuContent>
+        </menuParts.Context>
+      )
+    }
+  },
+)
+
+export function FacetFilter(handle: Handle<FacetFilterProps>) {
+  return () => {
+    const { mix, ...rest } = handle.props
+
+    return <FacetFilterEntry {...rest} mix={mix as Crossing | undefined} />
   }
 }

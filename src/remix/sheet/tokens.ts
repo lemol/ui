@@ -13,7 +13,4 @@
 export const sheetTokens = {
   "ui-sheet-radius": "var(--r-xl)",
   "ui-sheet-inset": "var(--sp-12)",
-  "ui-sheet-backdrop-bg": "var(--scrim)",
-  "ui-sheet-transition-duration": "var(--dur-base)",
-  "ui-sheet-transition-easing": "var(--ease-spring)",
 } as const

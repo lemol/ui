@@ -34,8 +34,6 @@ in the package as `docs/llms.txt` and `docs/components/<component>.md`.
 
 | Need | Mechanism | Client JS |
 | --- | --- | --- |
-| Dropdown in `FacetFilter` | `popover` + `command="toggle-popover"`, until it moves | none¹ |
-| Placement there | `anchor-name` / `position-anchor` / `position-area` | none, `@supports` fallback |
 | Disclosure | `<details>` / `<summary>` | none |
 | Accordion, one at a time | `<details name="…">` | none |
 | Tooltip | `popover="hint"` + anchor positioning | none |
@@ -47,6 +45,7 @@ in the package as `docs/llms.txt` and `docs/components/<component>.md`.
 | Popover | ui-sdk-remix's `popover`, as two client entries | on hydration |
 | Modal | ui-sdk-remix's `dialog`, as two client entries; `Close` and `opener` by one delegated click listener | on hydration |
 | Command palette | ui-sdk-remix's `command`, one client entry | on hydration |
+| `FacetFilter` | ui-sdk-remix's `menu` (radio or checkbox items over links) or `popover` round a form, one client entry | on hydration |
 | Combobox | planned — ui-sdk-remix's `combobox` | on hydration |
 
 ¹ plus the compat shim below.
@@ -119,7 +118,7 @@ const NewTask = overlay("new-task")
 
 A name is unique on the page, as an id is; one name asked to be two kinds of
 overlay throws. What still uses `command`/`commandfor` — `CopyButton`,
-`Toaster`, `FacetFilter`, `LiveForm` — mints the pair the same way, through
+`Toaster`, `LiveForm` — mints the pair the same way, through
 an `Invocation` only this package can make, until it moves.
 
 ## Browser baseline

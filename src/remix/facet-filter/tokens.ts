@@ -39,7 +39,6 @@ export const facetTokens = {
   "ui-facet-surface-pad": "var(--sp-1)",
   "ui-facet-surface-min-inline-size": "var(--sp-24)",
   "ui-facet-surface-max-inline-size": "var(--overlay-max)",
-  "ui-facet-surface-offset": "var(--sp-1)",
   "ui-facet-enter-offset": "var(--sp-1)",
 
   "ui-facet-option-gap": "var(--sp-2)",

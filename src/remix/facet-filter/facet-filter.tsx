@@ -450,6 +450,6 @@ export function FacetFilter(handle: Handle<FacetFilterProps>) {
   return () => {
     const { mix, ...rest } = handle.props
 
-    return <FacetFilterEntry {...rest} mix={mix as Crossing | undefined} />
+    return <FacetFilterEntry key={rest.name} {...rest} mix={mix as Crossing | undefined} />
   }
 }

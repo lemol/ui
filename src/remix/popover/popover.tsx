@@ -171,7 +171,9 @@ export function popover(name: string, options: PopoverOptions = {}): Popover {
     return () => {
       const { mix, ...button } = handle.props
 
-      return <PopoverTriggerEntry {...button} mix={mix as Crossing | undefined} name={name} />
+      return (
+        <PopoverTriggerEntry key={name} {...button} mix={mix as Crossing | undefined} name={name} />
+      )
     }
   }
 
@@ -181,6 +183,7 @@ export function popover(name: string, options: PopoverOptions = {}): Popover {
 
       return (
         <PopoverSurfaceEntry
+          key={name}
           align={options.align}
           mix={mix as Crossing | undefined}
           name={name}

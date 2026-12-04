@@ -124,6 +124,8 @@ export interface ButtonProps {
   invoke?: Invocation | undefined
   /** Set by `overlay()`'s `opener`, or for a popup a caller opens itself. */
   "aria-haspopup"?: "dialog" | "menu" | "listbox" | "true" | undefined
+  /** The name of a button whose face is an icon alone. */
+  "aria-label"?: string | undefined
   /**
    * Forwarded as written: `overlay()`'s `opener` and `Close` are `data-*`
    * attributes, so they survive a trip into a client entry's props.
@@ -156,7 +158,7 @@ export function Button(handle: Handle<ButtonProps>) {
     const { disabled, id, name, value, invoke, mix, children } = handle.props
     const forwarded = Object.fromEntries(
       Object.entries(handle.props).filter(
-        ([key]) => key.startsWith("data-") || key === "aria-haspopup",
+        ([key]) => key.startsWith("data-") || key.startsWith("aria-"),
       ),
     )
 

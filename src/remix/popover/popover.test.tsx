@@ -93,6 +93,14 @@ describe("popover", () => {
     expect(stylesOf(await renderToHtml(surface()))).toContain('&[data-presentation="sheet"]')
   })
 
+  it("names a trigger that is an icon alone by its aria-label", async () => {
+    const Named = popover("named-trigger")
+
+    expect(await renderToHtml(<Named.Trigger aria-label="Row actions">⋯</Named.Trigger>)).toContain(
+      'aria-label="Row actions"',
+    )
+  })
+
   it("lets one name be another kind on another page", async () => {
     // A facet named the same is a menu of choices on one page and a popover
     // round a form on the next: the name follows the page that draws it.

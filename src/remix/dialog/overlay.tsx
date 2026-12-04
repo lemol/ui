@@ -111,7 +111,9 @@ export function overlay(name: string): Overlay {
     return () => {
       const { mix, ...button } = handle.props
 
-      return <DialogTriggerEntry {...button} mix={mix as Crossing | undefined} name={name} />
+      return (
+        <DialogTriggerEntry key={name} {...button} mix={mix as Crossing | undefined} name={name} />
+      )
     }
   }
 
@@ -125,6 +127,7 @@ export function overlay(name: string): Overlay {
 
       return (
         <DialogEntry
+          key={name}
           defaultOpen={defaultOpen}
           mix={mix as Crossing | undefined}
           name={name}

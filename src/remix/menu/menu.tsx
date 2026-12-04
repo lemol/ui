@@ -238,12 +238,14 @@ export function menu(name: string): Menu {
     return () => {
       const { mix, ...button } = handle.props
 
-      return <MenuTriggerEntry {...button} mix={mix as Crossing | undefined} name={name} />
+      return (
+        <MenuTriggerEntry key={name} {...button} mix={mix as Crossing | undefined} name={name} />
+      )
     }
   }
 
   function List(handle: Handle<MenuListProps>) {
-    return () => <MenuListEntry {...handle.props} name={name} />
+    return () => <MenuListEntry key={name} {...handle.props} name={name} />
   }
 
   return { Trigger, List }

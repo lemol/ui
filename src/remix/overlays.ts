@@ -12,6 +12,10 @@
  * carry one request's root into the next request's trigger.
  *
  * A name is the overlay's identity on the page, as an id is: unique there.
+ * Each factory keys its entries by it, so where a new render puts another
+ * overlay where one stood — a frame redrawn with its dialogs in another
+ * order — Remix mounts the new one rather than handing the old its props,
+ * open state, controller and all.
  */
 
 /**

@@ -281,4 +281,14 @@ describe("ButtonDemo", () => {
       expect(section).toContain("disabled")
     }
   })
+
+  it("forwards aria-label, the name of a button that is an icon alone", async () => {
+    const html = await renderToHtml(
+      <Button aria-label="Task actions" tone="ghost">
+        ⋯
+      </Button>,
+    )
+
+    expect(html).toContain('aria-label="Task actions"')
+  })
 })

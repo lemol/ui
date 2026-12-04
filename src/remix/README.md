@@ -549,33 +549,26 @@ one whose cell is `scope="rowgroup"`.
 
 Eighteen tokens in `table/tokens.ts`.
 
-### `Toaster` and `toast()`
+### `Toaster`, `ToastTrigger` and `showToast()`
 
-The one M2 component that needs real hand-written JS: a *timed* auto-dismiss
-is not something `[popover]` can express on its own, so `Toaster` sits on the
-ladder's third rung by necessity, unlike `Popover` and `Menu`. `toast(name)`
-mints an id and binds a trigger to it; the trigger's command is
-`--dismiss-toast`, which shows the toast (`popover="manual"`) and schedules
-its own hide with `scheduleDismiss()` (`toaster/dismiss-timer.ts`) — a pure,
-DOM-free function tested directly, the palette's-match-rule model the M2 plan
-names for this. Manual dismissal is still native: the close button carries
-`command="hide-popover"`.
+Behaviour is ui-sdk-remix's `toast`: a queue of toasts as data, each timed
+out on its own, paused while the pointer or focus is in the region, closed by
+its × , Escape or a swipe, announced politely (a danger toast assertively),
+and reached with F6. `Toaster` is the region, a client entry rendered once on
+any page that shows toasts; core keeps it in the top layer, over an open
+dialog. `ToastTrigger` is a `Button` that shows a given toast — the way a
+server page shows one — and `showToast({ title, description, tone,
+duration })` is the way client code does; `dismissToast(id?)` closes one or
+all. Both reach the region through the one queue `toaster.tsx` keeps at
+module scope, as `overlays.ts` keeps controllers.
 
-The handler is registered in `runtime.ts`, not in `toaster.tsx`: a document's
-browser entry imports only `runtime.ts` and `compat.ts`, never a component
-module for its own sake, so a `registerCommand()` call living in the
-component file would sit in code the bundle has no other reason to load and
-would never fire. `runtime.ts` imports `scheduleDismiss` and a shared
-attribute-name constant from `toaster/`, both plain and JSX-free, so the
-runtime file itself stays free of the component library it dispatches for.
-
-`toast(name)` also mints `<name>--toast` with `viewTransitionName()`, in the
-shell's `style` attribute, so each toast in a stack has its own name; it throws
-at `toast()` for a bad id, and does nothing until a same-document caller exists.
-
-Entry and exit follow `Dialog`'s and `Popover`'s pattern exactly. Thirty
-tokens in `toaster/tokens.ts`: a shell, a close button, and five tones each
-carrying the `<tone>` on `<tone>-subtle` pair.
+A toast is data, not markup: a title and a line under it. Its tone is core's
+`data-type` (`danger` is core's `error`), and each tone reads its own three
+tokens. Entry and exit run on core's `data-starting-style` and
+`data-ending-style`. `ToastCard` is one toast's look as plain markup, which a
+server test renders. Thirty-one tokens in `toaster/tokens.ts`: a region, a
+shell, a close button, and five tones each carrying the `<tone>` on
+`<tone>-subtle` pair. `--dismiss-toast` is gone from the runtime.
 
 ### `Checkbox`, `Radio` and `Switch`
 
@@ -680,7 +673,7 @@ debounces per **form**, not per field: every field in one `LiveForm` shares
 one target (`commandfor` names the form), so one `debounce()` instance is
 keyed by that target and every field's own input events reuse it, then calls
 `form.requestSubmit()`. `debounce()` (`live-form/debounce.ts`) is pure and
-DOM-free, tested directly like `toaster/dismiss-timer.ts`'s `scheduleDismiss`.
+DOM-free, tested directly like `timer.ts`'s `scheduleDismiss`.
 
 With the runtime absent `LiveForm` is exactly a `<form>` with no
 `liveSubmit()` field ever wired to anything — it still submits normally on
@@ -701,7 +694,7 @@ and adds `--ui-copy-confirm-duration`, `-easing`, `-gap` and `--ui-copy-check-si
 `Button` gained an `id` prop for this — optional, and every other M1 use is
 unaffected. `--copy`'s handler (`runtime.ts`) writes the clipboard, then
 swaps the button's own text for `confirmLabel` and back with
-`scheduleDismiss()`, the same one-shot timer `Toaster` uses. Retriggering
+`scheduleDismiss()` (`timer.ts`), a pure one-shot timer. Retriggering
 before the revert cancels the pending one, so two rapid clicks cannot race
 each other. With the runtime absent the button is inert — there is no
 clipboard API without JavaScript, and that is accepted rather than papered
@@ -879,5 +872,5 @@ and `Kbd` followed, with forty-four, twenty-three and eleven, and `Field` grew t
 forty-four with the customizable select. `demos.ts` registers thirty-four demos. `compat.ts` backfills Invoker Commands and `runtime.ts`
 holds the command listener and
 the `input` bridge, registering
-`--dismiss-toast`, `--palette`, `--live-submit`, `--copy`,
+`--live-submit`, `--copy`,
 `--toggle-density` and `--set-scheme`.

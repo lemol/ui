@@ -22,10 +22,10 @@
  * of the component module they belong to. A document's browser entry imports
  * only `runtime.ts` and `compat.ts` — never a component module for its own
  * sake (see `apps/playground/app/actions/public/entry.ts`) — so a
- * `registerCommand()` call sitting in `toaster.tsx` would live in code the
+ * `registerCommand()` call sitting in a component's module would live in code the
  * browser bundle has no other reason to load, and the command would silently
  * never fire. Each handler still imports only the pure logic its component
- * exports (`scheduleDismiss`, a shared attribute name), not the component
+ * exports (`scheduleDismiss`, a shared constant), not the component
  * itself, so this file stays free of JSX and of the component library it
  * dispatches for.
  *
@@ -42,8 +42,7 @@
 
 import { densityStorageKey, schemeStorageKey } from "../design/css/index.ts"
 import { type Debounced, debounce } from "./live-form/debounce.ts"
-import { DEFAULT_TOAST_DURATION_MS, TOAST_DURATION_ATTR } from "./toaster/constants.ts"
-import { scheduleDismiss } from "./toaster/dismiss-timer.ts"
+import { scheduleDismiss } from "./timer.ts"
 
 /** The `--` namespace, which browsers guarantee never to claim. */
 export type CommandName = `--${string}`
@@ -76,31 +75,6 @@ export function registerCommand(name: CommandName, handler: CommandHandler): voi
 
   handlers.set(name, handler)
 }
-
-const pendingToastDismissals = new WeakMap<Element, () => void>()
-
-/**
- * Shows the toast and schedules its own dismissal. `showPopover`/
- * `hidePopover` are unconditional: the Popover API is this package's browser
- * floor (see docs/interactivity.md), not a feature to detect.
- */
-registerCommand("--dismiss-toast", ({ target }) => {
-  pendingToastDismissals.get(target)?.()
-  const popoverTarget = target as HTMLElement
-
-  // Retriggering an already-open toast only has to reset its timer:
-  // showPopover() throws on an element already showing, so it is called
-  // only from the closed state.
-  if (!popoverTarget.matches(":popover-open")) popoverTarget.showPopover()
-
-  const ms = Number(target.getAttribute(TOAST_DURATION_ATTR) ?? DEFAULT_TOAST_DURATION_MS)
-  const cancel = scheduleDismiss(ms, () => {
-    pendingToastDismissals.delete(target)
-    popoverTarget.hidePopover()
-  })
-
-  pendingToastDismissals.set(target, cancel)
-})
 
 const COPY_CONFIRM_DURATION_MS = 2000
 const pendingCopyReverts = new WeakMap<Element, () => void>()

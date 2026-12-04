@@ -296,6 +296,32 @@ module made hydration render an entry twice. Name components uniquely.
    duration, easing) and `--ui-facet-surface-offset`, which core's placement
    replaced.
 
+## Steps 4 and 5: kept native, for now
+
+`Disclosure`/`Accordion` are `<details>`, and `Field`, `Checkbox`,
+`Radio`, `Switch` and `SegmentedControl` are native controls: the platform
+does each whole, with no script, and principle 3 is "use the platform when
+possible". Moving them would buy panel animation and validation messages at
+two costs this record's earlier steps measured: nothing works until the page
+hydrates — a server form's checkbox would not check — and a disclosure's
+content would cross into an entry and keep only its markup, as a menu's
+does. Route-link `Tabs` stay links, as the catalogue says; in-page tabs are
+a new component when something needs one. So these stay as they are. A
+later step can still move one where its gain is named.
+
+## What the Toaster step found
+
+1. **A toast is data.** Core's toaster is a queue of title/description
+   toasts rendered by one region, so `toast(name)` — a named, pre-rendered
+   toast and its trigger — gave way to `Toaster` (the region, once per page),
+   `ToastTrigger` (a server page's button) and `showToast()` (client code),
+   meeting through one module-level queue. Nothing outside this package used
+   `toast()`.
+2. **The region is hidden while empty** (`popover="manual"`, in the top
+   layer once a toast shows), so a test waits for it attached, not visible.
+3. **`--dismiss-toast` is gone**, and with it `constants.ts`; the one-shot
+   timer moved to `timer.ts` for `--copy`, its last user.
+
 ## Tests
 
 Server-render tests stay, one per component, and still check the token

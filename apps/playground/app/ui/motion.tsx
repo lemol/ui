@@ -16,7 +16,8 @@ import {
   TabBar,
   Tabs,
   Text,
-  toast,
+  Toaster,
+  ToastTrigger,
 } from "../../../../src/remix/index.ts"
 import { dissolve, shimmer } from "../../../../src/remix/motion/motion.ts"
 import { PlaygroundShell } from "./layout.tsx"
@@ -68,8 +69,6 @@ const shimmerMotion = shimmer({
 const revealed = dissolve({ duration: "var(--dur-base)", easing: "var(--ease-out-quad)" })
 
 const Views = menu("motion-menu")
-const Saved = toast("motion-saved")
-const Synced = toast("motion-synced")
 
 const tabs = [
   { label: "Overview", href: "?tab=overview", current: true },
@@ -220,15 +219,18 @@ export function MotionPage(handle: Handle<MotionPageProps>) {
 
         <Section
           eyebrow="Toaster"
-          note="Each toast carries its own minted name, so a stack shift can morph. Inert for the same reason as Tabs: no same-document caller exists yet."
+          note="Each toast fades and rises in on core's starting and ending styles, over the toast's own duration and easing tokens. Show two to see them stack."
           title="Stacked"
         >
           <Row gap={2}>
-            <Saved.Trigger tone="primary">Save</Saved.Trigger>
-            <Synced.Trigger tone="neutral">Sync</Synced.Trigger>
+            <ToastTrigger toast={{ title: "Saved.", tone: "success" }} tone="primary">
+              Save
+            </ToastTrigger>
+            <ToastTrigger toast={{ title: "Synced.", tone: "info" }} tone="neutral">
+              Sync
+            </ToastTrigger>
           </Row>
-          <Saved.Toast tone="success">Saved.</Saved.Toast>
-          <Synced.Toast tone="info">Synced.</Synced.Toast>
+          <Toaster />
         </Section>
 
         <Section

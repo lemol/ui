@@ -11,6 +11,7 @@ export const toastTokens = {
   "ui-toast-max-inline-size": "var(--overlay-max)",
   "ui-toast-pad": "var(--sp-4)",
   "ui-toast-gap": "var(--sp-3)",
+  "ui-toast-text-gap": "var(--sp-1)",
   "ui-toast-radius": "var(--r-md)",
   "ui-toast-shadow": "var(--shadow-md)",
   "ui-toast-border-width": "1px",

@@ -148,10 +148,13 @@ export { type TabItem, Tabs, type TabsProps, type TabsVariant } from "./tabs/tab
 export { Text, type TextProps, type TextSize, type TextTag, type TextTone } from "./text/text.tsx"
 export { ThemeStyle, type ThemeStyleProps } from "./theme-style.tsx"
 export {
-  type Toaster,
-  type ToastProps,
+  dismissToast,
+  showToast,
+  type ToastMessage,
+  Toaster,
+  type ToasterProps,
   type ToastTone,
+  ToastTrigger,
   type ToastTriggerProps,
-  toast,
 } from "./toaster/toaster.tsx"
 export { type ComponentTokenName, componentTokens } from "./tokens.ts"

@@ -45,6 +45,7 @@ in the package as `docs/llms.txt` and `docs/components/<component>.md`.
 | Popover | ui-sdk-remix's `popover`, as two client entries | on hydration |
 | Modal | ui-sdk-remix's `dialog`, as two client entries; `Close` and `opener` by one delegated click listener | on hydration |
 | Command palette | ui-sdk-remix's `command`, one client entry | on hydration |
+| Toasts | ui-sdk-remix's `toast`: one region entry, a trigger entry, a page-wide queue | on hydration |
 | `FacetFilter` | ui-sdk-remix's `menu` (radio or checkbox items over links) or `popover` round a form, one client entry | on hydration |
 | Combobox | planned — ui-sdk-remix's `combobox` | on hydration |
 
@@ -92,7 +93,6 @@ means one standard vocabulary instead of a private one.
   --copy            clipboard write + in-place confirm
   --set-scheme      persist the light/dark choice
   --toggle-density  persist density
-  --dismiss-toast   timing only; dismissal itself is native command="close"
 ```
 
 Nothing else ships client code. Import the runtime from its own subpath, never
@@ -118,7 +118,7 @@ const NewTask = overlay("new-task")
 
 A name is unique on the page, as an id is; one name asked to be two kinds of
 overlay throws. What still uses `command`/`commandfor` — `CopyButton`,
-`Toaster`, `LiveForm` — mints the pair the same way, through
+`LiveForm` — mints the pair the same way, through
 an `Invocation` only this package can make, until it moves.
 
 ## Browser baseline

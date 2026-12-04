@@ -1,152 +1,90 @@
 import { describe, expect, it } from "bun:test"
 import { renderToHtml } from "../../../test/render.ts"
-import { blocksOn, markupOf, sharedProperties, stylesOf } from "../../../test/styles.ts"
-import { scheduleDismiss } from "./dismiss-timer.ts"
-import { toast } from "./toaster.tsx"
+import { markupOf, stylesOf } from "../../../test/styles.ts"
+import { ToastCard, Toaster, ToastTrigger, toastLooks } from "./toaster.tsx"
+import { toastTokens } from "./tokens.ts"
 
-describe("scheduleDismiss", () => {
-  it("calls onFire after the given delay", async () => {
-    let fired = false
-    scheduleDismiss(5, () => {
-      fired = true
-    })
-    expect(fired).toBe(false)
-    await new Promise((resolve) => setTimeout(resolve, 20))
-    expect(fired).toBe(true)
+/** The props each client entry on the page crosses to the browser with. */
+const entryProps = (html: string): Array<Record<string, unknown>> => {
+  const data = /<script type="application\/json" id="rmx-data">(.*?)<\/script>/s.exec(html)?.[1]
+  const entries =
+    (JSON.parse(data ?? "{}") as { h?: Record<string, { props: Record<string, unknown> }> }).h ?? {}
+
+  return Object.values(entries).map((entry) => entry.props)
+}
+
+/** Every look a toast has: the region and list, and a card of each tone. */
+const everything = () => (
+  <section mix={toastLooks.region}>
+    <ol mix={toastLooks.list}>
+      {(["default", "success", "warning", "error", "info"] as const).map((type) => (
+        <ToastCard description="All of it." key={type} title="Saved." type={type} />
+      ))}
+    </ol>
+  </section>
+)
+
+describe("Toaster", () => {
+  it("is a client entry holding the page's region, empty until a toast shows", async () => {
+    const html = await renderToHtml(<Toaster label="Notifications" />)
+
+    expect(html).toContain('"exportName":"Toaster"')
+    expect(entryProps(html)).toEqual([{ label: "Notifications" }])
   })
 
-  it("never fires once cancelled", async () => {
-    let fired = false
-    const cancel = scheduleDismiss(5, () => {
-      fired = true
-    })
-
-    cancel()
-    await new Promise((resolve) => setTimeout(resolve, 20))
-    expect(fired).toBe(false)
-  })
-})
-
-describe("toast", () => {
-  it("binds a trigger to the toast it dismisses, with one string written once", async () => {
-    const Saved = toast("saved-toast")
-    const markup = markupOf(
-      await renderToHtml(
-        <>
-          <Saved.Trigger>Save</Saved.Trigger>
-          <Saved.Toast>Saved.</Saved.Toast>
-        </>,
-      ),
+  it("carries what a trigger shows to the browser as data", async () => {
+    const html = await renderToHtml(
+      <ToastTrigger toast={{ title: "Saved.", tone: "success", duration: 4000 }}>
+        Save
+      </ToastTrigger>,
     )
 
-    expect(markup).toContain('command="--dismiss-toast"')
-    expect(markup).toContain('commandfor="saved-toast"')
-    const toastTag = /<div[^>]*id="saved-toast"[^>]*>/.exec(markup)?.[0] ?? ""
-
-    expect(toastTag).toContain('popover="manual"')
-    expect(toastTag).toContain('data-ui-toast-duration="5000"')
+    expect(markupOf(html)).toMatch(/<button[^>]*>Save<\/button>/)
+    expect(entryProps(html)[0]).toMatchObject({
+      toast: { title: "Saved.", tone: "success", duration: 4000 },
+    })
   })
 
-  it("carries a custom duration", async () => {
-    const Saved = toast("saved-toast")
-    const markup = markupOf(await renderToHtml(<Saved.Toast duration={4000}>Saved.</Saved.Toast>))
+  it("draws a toast's title, its description and a named dismiss button", async () => {
+    const markup = markupOf(await renderToHtml(everything()))
 
-    expect(markup).toContain('data-ui-toast-duration="4000"')
-  })
-
-  it("dismisses through a native command, not a second hand-written one", async () => {
-    const Saved = toast("saved-toast")
-    const markup = markupOf(await renderToHtml(<Saved.Toast>Saved.</Saved.Toast>))
-
-    expect(markup).toContain('command="hide-popover"')
-    expect(markup).toContain('commandfor="saved-toast"')
+    expect(markup).toContain("Saved.")
+    expect(markup).toContain("All of it.")
     expect(markup).toContain('aria-label="Dismiss"')
   })
 
-  it("is announced to assistive tech through role and aria-live, not focus", async () => {
-    const Saved = toast("saved-toast")
-    const markup = markupOf(await renderToHtml(<Saved.Toast>Saved.</Saved.Toast>))
+  it("gives every tone its own three tokens, keyed by core's type", async () => {
+    const styles = stylesOf(await renderToHtml(everything()))
 
-    expect(markup).toContain('role="status"')
-    expect(markup).toContain('aria-live="polite"')
-  })
-
-  it("exposes the id it minted", () => {
-    expect(toast("saved-toast").id).toBe("saved-toast")
-  })
-
-  it("gives every tone its own three tokens and nothing borrowed", async () => {
-    const tones = ["neutral", "success", "warning", "danger", "info"] as const
-
-    for (const tone of tones) {
-      const Saved = toast("saved-toast")
-      const styles = stylesOf(await renderToHtml(<Saved.Toast tone={tone}>Saved.</Saved.Toast>))
-
-      expect(styles).toContain(`background: var(--ui-toast-${tone}-bg)`)
-      expect(styles).toContain(`border-color: var(--ui-toast-${tone}-border)`)
-      expect(styles).toContain(`color: var(--ui-toast-${tone}-ink)`)
+    for (const [type, tone] of [
+      ["success", "success"],
+      ["warning", "warning"],
+      ["error", "danger"],
+      ["info", "info"],
+    ]) {
+      expect(styles).toMatch(
+        new RegExp(
+          `&\\[data-type="${type}"\\]\\s*\\{[^}]*background: var\\(--ui-toast-${tone}-bg\\);[^}]*border-color: var\\(--ui-toast-${tone}-border\\);[^}]*color: var\\(--ui-toast-${tone}-ink\\);`,
+        ),
+      )
     }
+
+    expect(styles).toContain("background: var(--ui-toast-neutral-bg)")
   })
 
-  it("declares display only in the open state", async () => {
-    const Saved = toast("saved-toast")
-    const html = await renderToHtml(<Saved.Toast>Saved.</Saved.Toast>)
-    const toastBlock = blocksOn(html, "div")[0] ?? ""
-    const openBlock = /&:popover-open\s*\{([^}]*)\}/.exec(toastBlock)?.[1] ?? ""
+  it("enters and leaves on core's starting and ending styles, in tokens", async () => {
+    const styles = stylesOf(await renderToHtml(everything()))
 
-    expect(openBlock).toContain("display: flex")
-    expect(toastBlock.replace(/&:popover-open[^}]*\}/g, "")).not.toContain("display: flex")
-  })
-
-  it("declares the transition twice, the second with allow-discrete", async () => {
-    const Saved = toast("saved-toast")
-    const html = await renderToHtml(<Saved.Toast>Saved.</Saved.Toast>)
-    const toastBlock = blocksOn(html, "div")[0] ?? ""
-    const declarations = [...toastBlock.matchAll(/transition:\s*([^;]+);/g)].map(
-      (match) => match[1] ?? "",
+    expect(styles).toMatch(/&\[data-starting-style\], &\[data-ending-style\]\s*\{/)
+    expect(styles).toContain(
+      "transition: opacity var(--ui-toast-transition-duration) var(--ui-toast-transition-easing)",
     )
-
-    expect(declarations).toHaveLength(2)
-    expect(declarations[0]).not.toContain("allow-discrete")
-    expect(declarations[1]).toContain("overlay var(--ui-toast-transition-duration) allow-discrete")
-
-    for (const declaration of declarations) {
-      expect(declaration).not.toMatch(/\d+m?s|cubic-bezier/)
-    }
   })
 
-  it("mints a transition name per toast for a stack shift, in its style attribute", async () => {
-    const Saved = toast("saved")
-    const Synced = toast("synced")
-    const html = await renderToHtml(
-      <>
-        <Saved.Toast>Saved.</Saved.Toast>
-        <Synced.Toast>Synced.</Synced.Toast>
-      </>,
-    )
+  it("reads every token it declares", async () => {
+    const styles = stylesOf(await renderToHtml(everything()))
+    const read = new Set([...styles.matchAll(/var\(--(ui-toast-[\w-]+)\)/g)].map((m) => m[1]))
 
-    expect(/<div[^>]*id="saved"[^>]*>/.exec(markupOf(html))?.[0]).toContain(
-      'style="view-transition-name: saved--toast"',
-    )
-    expect(/<div[^>]*id="synced"[^>]*>/.exec(markupOf(html))?.[0]).toContain(
-      'style="view-transition-name: synced--toast"',
-    )
-    expect(stylesOf(html)).not.toContain("view-transition")
-  })
-
-  it("refuses, where it is minted, an id that cannot name a transition", () => {
-    expect(() => toast("1st")).toThrow('"1st"')
-  })
-
-  it("keeps the shell, tone and close blocks disjoint by property", async () => {
-    const Saved = toast("saved-toast")
-    const html = await renderToHtml(<Saved.Toast tone="success">Saved.</Saved.Toast>)
-    const divBlocks = blocksOn(html, "div")
-
-    expect(divBlocks).toHaveLength(2)
-    expect(sharedProperties(divBlocks)).toEqual([])
-    const buttonBlocks = blocksOn(html, "button")
-
-    expect(buttonBlocks.length).toBeGreaterThan(0)
+    expect([...read].sort()).toEqual(Object.keys(toastTokens).sort())
   })
 })

@@ -1,6 +1,6 @@
 /**
  * The whole of `--live-submit`'s timing logic, pure and DOM-free — same
- * reasoning as `toaster/dismiss-timer.ts`'s `scheduleDismiss`.
+ * reasoning as `timer.ts`'s `scheduleDismiss`.
  *
  * Unlike a one-shot timer, this one is meant to be triggered repeatedly: each
  * call to `trigger()` restarts the delay, so `fn` only ever runs once typing

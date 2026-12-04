@@ -369,6 +369,14 @@ rewritten to say the runtime is what is left: those two, `--copy` and
    ui-sdk-remix's `Portal` moves it to `document.body` only where there is
    no top layer, below the baseline. The README says so beside `Surface`.
 
+7. **Every page pays for core's module graph.** `@ui-sdk/core` ships
+   unbundled: a page that reaches it lists about 180 of its modules in the
+   asset server's import map, 22.6 KB of HTML on every page whatever it
+   draws, and fetches them on a cold load. It is the larger part of what
+   the first consumer's HTML budgets missed by. A bundled core — upstream,
+   or one built by a consumer's asset step — would take it back to a few
+   entries; until then a consumer budgets for it.
+
 ## Tests
 
 Server-render tests stay, one per component, and still check the token

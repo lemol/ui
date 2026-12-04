@@ -376,6 +376,14 @@ rewritten to say the runtime is what is left: those two, `--copy` and
    the first consumer's HTML budgets missed by. A bundled core — upstream,
    or one built by a consumer's asset step — would take it back to a few
    entries; until then a consumer budgets for it.
+8. **A redraw pairs client entries in source order.** Remix diffs a frame
+   reload's or an intercepted navigation's HTML into the page, and repeated
+   boundaries of one client entry are matched in source order: `key` does
+   not reach the diff, only an element's `data-rmx-key` does. A redraw that
+   dropped one of several sibling dialogs while a later one was open drew
+   the open one with its neighbour's title. Every factory now wraps its
+   entries in a keyed, box-less `span` (`keyed.tsx`); the dialog page's
+   knob reproduces the case in a browser test.
 
 ## Tests
 

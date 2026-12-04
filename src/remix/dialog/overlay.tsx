@@ -1,6 +1,7 @@
 import { clientEntry, type Handle, type MixInput, type RemixNode } from "remix/component"
 import { dialog as dialogParts } from "ui-sdk-remix/dialog"
 import { Button, type ButtonProps } from "../button/button.tsx"
+import { Keyed } from "../keyed.tsx"
 import { closesAttribute, type Crossing, opensAttribute } from "../overlays.ts"
 import { DialogEntry, dialogControllerOf } from "./dialog.tsx"
 
@@ -112,7 +113,14 @@ export function overlay(name: string): Overlay {
       const { mix, ...button } = handle.props
 
       return (
-        <DialogTriggerEntry key={name} {...button} mix={mix as Crossing | undefined} name={name} />
+        <Keyed id={`ui-dialog-trigger:${name}`}>
+          <DialogTriggerEntry
+            key={name}
+            {...button}
+            mix={mix as Crossing | undefined}
+            name={name}
+          />
+        </Keyed>
       )
     }
   }
@@ -126,16 +134,18 @@ export function overlay(name: string): Overlay {
       const { title, mix, onOpenChange, defaultOpen, children } = handle.props
 
       return (
-        <DialogEntry
-          key={name}
-          defaultOpen={defaultOpen}
-          mix={mix as Crossing | undefined}
-          name={name}
-          onOpenChange={onOpenChange as Crossing | undefined}
-          title={title}
-        >
-          {children}
-        </DialogEntry>
+        <Keyed id={`ui-dialog:${name}`}>
+          <DialogEntry
+            key={name}
+            defaultOpen={defaultOpen}
+            mix={mix as Crossing | undefined}
+            name={name}
+            onOpenChange={onOpenChange as Crossing | undefined}
+            title={title}
+          >
+            {children}
+          </DialogEntry>
+        </Keyed>
       )
     }
   }

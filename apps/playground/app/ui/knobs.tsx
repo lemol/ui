@@ -9,6 +9,7 @@ import {
   Field,
   Heading,
   type HeadingLevel,
+  overlay,
   Row,
   Stack,
   Text,
@@ -204,6 +205,51 @@ export function HeadingKnobs(handle: Handle<KnobSectionProps>) {
         <Stack gap={2}>
           <Heading level={parsed}>The quick brown fox</Heading>
           <KnobCaption text={`level={${parsed}}`} />
+        </Stack>
+      </Stack>
+    )
+  }
+}
+
+const siblingDialogs = [
+  { name: "knob-catch-up", label: "Catch up" },
+  { name: "knob-merge", label: "Merge" },
+  { name: "knob-abandon", label: "Abandon" },
+].map((dialog) => ({ ...dialog, parts: overlay(dialog.name) }))
+
+/**
+ * `?first=hidden`: three sibling dialogs, the first dropped. When a redraw
+ * drops one while another is open, the open one must keep its own title —
+ * Remix pairs a client entry's repeated boundaries in source order unless
+ * an element around each carries `data-rmx-key`, which the factories add.
+ */
+export function DialogKnobs(handle: Handle<KnobSectionProps>) {
+  return () => {
+    const { params } = splitLocation(handle.props.location)
+    const first = oneOf(params.get("first"), ["shown", "hidden"], "shown")
+    const shown = first === "hidden" ? siblingDialogs.slice(1) : siblingDialogs
+
+    return (
+      <Stack gap={4}>
+        <Eyebrow>Knobs</Eyebrow>
+        <KnobsForm
+          fields={[{ current: first, label: "First", name: "first", options: ["shown", "hidden"] }]}
+          location={handle.props.location}
+        />
+        <Stack gap={2}>
+          <Row gap={2}>
+            {shown.map(({ name, label, parts }) => (
+              <parts.Trigger key={name} tone="neutral">
+                {label}
+              </parts.Trigger>
+            ))}
+          </Row>
+          {shown.map(({ name, label, parts }) => (
+            <parts.Dialog key={name} title={label}>
+              <Text>{label} this loop?</Text>
+            </parts.Dialog>
+          ))}
+          <KnobCaption text={`first={${first}}`} />
         </Stack>
       </Stack>
     )

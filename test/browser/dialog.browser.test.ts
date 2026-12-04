@@ -67,6 +67,44 @@ test("takes its width from the inline-size token set through mix", async () => {
   })
 })
 
+/**
+ * Remix redraws a page by diffing the server's HTML into it, and pairs a
+ * client entry's repeated boundaries in source order: `key` does not reach
+ * that diff, only an element's `data-rmx-key` does. So when a redraw drops a
+ * dialog before an open one, the open one must not take its neighbour's
+ * props. The knob drops the first of three siblings while the second is open.
+ */
+test("keeps an open dialog its own when a redraw drops a sibling before it", async () => {
+  await withPage(async (page, baseUrl) => {
+    const errors: string[] = []
+
+    page.on("pageerror", (error) => errors.push(error.message))
+    await page.goto(`${baseUrl}/c/dialog`)
+    await page.waitForSelector('[data-ui-opens], button[aria-haspopup="dialog"]')
+    await page.waitForFunction(
+      () => document.querySelectorAll('button[aria-haspopup="dialog"]').length >= 4,
+    )
+    await page.getByRole("button", { name: "Merge", exact: true }).click()
+    await page.waitForSelector(`${panel}[data-open]`)
+    expect(await page.getByRole("dialog", { name: "Merge" }).count()).toBe(1)
+
+    // A link's navigation, as a page's own would be: Remix intercepts link
+    // and form navigations, and redraws the page from the server's HTML.
+    await page.evaluate(() => {
+      const link = document.createElement("a")
+
+      link.href = "/c/dialog?first=hidden"
+      document.body.append(link)
+      link.click()
+    })
+    await page.waitForFunction(() => document.body.textContent?.includes("first={hidden}"))
+
+    expect(await page.getByRole("dialog", { name: "Abandon" }).count()).toBe(0)
+    expect(await page.getByRole("dialog", { name: "Merge" }).count()).toBe(1)
+    expect(errors).toEqual([])
+  })
+})
+
 test("opens from an opener inside a popover's content", async () => {
   await withPage(async (page, baseUrl) => {
     const errors: string[] = []

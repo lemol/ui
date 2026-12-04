@@ -8,6 +8,7 @@ import {
 import { Button, type ButtonProps } from "../button/button.tsx"
 import { css } from "../css.ts"
 import { flattening } from "../flattening.ts"
+import { Keyed } from "../keyed.tsx"
 import { controllerFor, type Crossing, overlayAttribute } from "../overlays.ts"
 import { sheetLook } from "../sheet/sheet.ts"
 
@@ -239,13 +240,19 @@ export function menu(name: string): Menu {
       const { mix, ...button } = handle.props
 
       return (
-        <MenuTriggerEntry key={name} {...button} mix={mix as Crossing | undefined} name={name} />
+        <Keyed id={`ui-menu-trigger:${name}`}>
+          <MenuTriggerEntry key={name} {...button} mix={mix as Crossing | undefined} name={name} />
+        </Keyed>
       )
     }
   }
 
   function List(handle: Handle<MenuListProps>) {
-    return () => <MenuListEntry key={name} {...handle.props} name={name} />
+    return () => (
+      <Keyed id={`ui-menu:${name}`}>
+        <MenuListEntry key={name} {...handle.props} name={name} />
+      </Keyed>
+    )
   }
 
   return { Trigger, List }

@@ -35,6 +35,8 @@ const keywords = new Set([
   "100%",
   "contain",
   "0 100%",
+  // The keyed wrapper around the entry (`keyed.tsx`): no box of its own.
+  "contents",
 ])
 
 /**

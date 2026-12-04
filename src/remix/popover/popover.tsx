@@ -8,6 +8,7 @@ import {
 import { Button, type ButtonProps } from "../button/button.tsx"
 import { css } from "../css.ts"
 import { flattening } from "../flattening.ts"
+import { Keyed } from "../keyed.tsx"
 import { controllerFor, type Crossing, overlayAttribute } from "../overlays.ts"
 import { sheetLook } from "../sheet/sheet.ts"
 
@@ -172,7 +173,14 @@ export function popover(name: string, options: PopoverOptions = {}): Popover {
       const { mix, ...button } = handle.props
 
       return (
-        <PopoverTriggerEntry key={name} {...button} mix={mix as Crossing | undefined} name={name} />
+        <Keyed id={`ui-popover-trigger:${name}`}>
+          <PopoverTriggerEntry
+            key={name}
+            {...button}
+            mix={mix as Crossing | undefined}
+            name={name}
+          />
+        </Keyed>
       )
     }
   }
@@ -182,15 +190,17 @@ export function popover(name: string, options: PopoverOptions = {}): Popover {
       const { mix, children } = handle.props
 
       return (
-        <PopoverSurfaceEntry
-          key={name}
-          align={options.align}
-          mix={mix as Crossing | undefined}
-          name={name}
-          presentation={presentation}
-        >
-          {children}
-        </PopoverSurfaceEntry>
+        <Keyed id={`ui-popover:${name}`}>
+          <PopoverSurfaceEntry
+            key={name}
+            align={options.align}
+            mix={mix as Crossing | undefined}
+            name={name}
+            presentation={presentation}
+          >
+            {children}
+          </PopoverSurfaceEntry>
+        </Keyed>
       )
     }
   }

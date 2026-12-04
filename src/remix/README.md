@@ -503,6 +503,18 @@ renders only while open.
 
 Eleven tokens in `menu/tokens.ts`.
 
+### Redraws
+
+Every factory's client entry — `overlay()`, `popover()`, `menu()`,
+`FacetFilter` — sits in a `Keyed` wrapper (`keyed.tsx`): a `span` with
+`display: contents` and a `data-rmx-key` of its part and name. Remix redraws
+a page by diffing the server's HTML into it, and pairs repeated boundaries
+of one client entry in source order; `key` does not reach that diff, the
+attribute does. Without it a redraw that drops a dialog before an open one
+hands the open entry its neighbour's props, still open. A selector that
+reaches an overlay's trigger through a child combinator now goes through the
+wrapper.
+
 ### Sheets
 
 On a small touch screen ui-sdk-remix presents an overlay a thumb works

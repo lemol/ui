@@ -2,7 +2,7 @@ import type { Handle } from "remix/component"
 import { ErrorState } from "../../../../src/mini/index.ts"
 import { type DemoEntry, type DemoName, demos } from "../../../../src/remix/demos.ts"
 import { Eyebrow, Heading, LinkButton, Row, Stack } from "../../../../src/remix/index.ts"
-import { BadgeKnobs, ButtonKnobs, HeadingKnobs, TextKnobs } from "./knobs.tsx"
+import { BadgeKnobs, ButtonKnobs, DialogKnobs, HeadingKnobs, TextKnobs } from "./knobs.tsx"
 import { PlaygroundShell } from "./layout.tsx"
 
 export interface CataloguePageProps {
@@ -28,6 +28,8 @@ function KnobsFor(handle: Handle<{ name: DemoName; location: string }>) {
     if (name === "text") return <TextKnobs location={location} />
 
     if (name === "heading") return <HeadingKnobs location={location} />
+
+    if (name === "dialog") return <DialogKnobs location={location} />
 
     return null
   }

@@ -7,6 +7,7 @@ import {
 } from "ui-sdk-remix/popover"
 import { css } from "../css.ts"
 import { flattening } from "../flattening.ts"
+import { Keyed } from "../keyed.tsx"
 import { controllerFor, type Crossing, overlayAttribute } from "../overlays.ts"
 import { sheetLook } from "../sheet/sheet.ts"
 
@@ -450,6 +451,10 @@ export function FacetFilter(handle: Handle<FacetFilterProps>) {
   return () => {
     const { mix, ...rest } = handle.props
 
-    return <FacetFilterEntry key={rest.name} {...rest} mix={mix as Crossing | undefined} />
+    return (
+      <Keyed id={`ui-facet:${rest.name}`}>
+        <FacetFilterEntry key={rest.name} {...rest} mix={mix as Crossing | undefined} />
+      </Keyed>
+    )
   }
 }

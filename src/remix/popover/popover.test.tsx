@@ -18,11 +18,12 @@ const account = () => {
 const surface = () => <div mix={popoverSurfaceStyle}>Body</div>
 
 describe("popover", () => {
-  it("renders its trigger as a client entry keyed by the popover's name", async () => {
+  it("renders both halves as client entries keyed by the popover's name", async () => {
     const html = await renderToHtml(account())
 
     expect(html).toContain('"exportName":"PopoverTriggerEntry"')
-    expect(html).toContain('"name":"account-menu"')
+    expect(html).toContain('"exportName":"PopoverSurfaceEntry"')
+    expect(html.match(/"name":"account-menu"/g)).toHaveLength(2)
   })
 
   // ui-sdk-remix's content component renders the surface only while it is

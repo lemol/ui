@@ -206,19 +206,24 @@ that.
 
 ## What the Full-migration decision changed
 
-The spike's question 2 — a surface holding app content — has an answer:
-**it cannot be a client entry.** Content crosses into an entry's props, and
-an `on()` or a nested entry inside it does not survive: tested, a client
-entry inside a menu's list was serialised inline and the browser threw,
-taking the whole menu with it. `data-rmx-preserve-dom` does not help; only a
-frame reload honours it, not hydration.
+The spike's question 2 — a surface holding app content — has an answer,
+from Remix's own serialiser: a component element in an entry's props is
+rendered down to host markup on the server, so content crossing into a
+server-rendered entry keeps its markup and its `css()` and loses any other
+behaviour — an `on()`, a nested entry. Rendered *inside* another entry's
+render instead, a nested entry is handed its parent's real elements and
+works with anything; tested with an `on()` child.
 
 So, decided 2026-12-04 over a hybrid that kept content-holding overlays
-native: every behavioural component moves. A **trigger** with serialisable
-props stays a library client entry and works on any server page. A
-**surface** — `Popover.Surface`, `Dialog`, a disclosure's panel — is a plain
-component that works where client code renders it, inside a client entry or
-an SPA. A consumer's regions that hold one become client entries of its own.
+native: every behavioural component moves, and both halves of an overlay
+are library client entries. On a server page a surface holds plain markup;
+inside a consumer's client entry it holds anything. An overlay opened from
+inside another's content on a server page — a menu row that opens a dialog —
+uses a serialisable *opener* the Dialog step adds, rather than a nested
+trigger.
+
+A trap met on the way: two components with the same function name in one
+module made hydration render an entry twice. Name components uniquely.
 
 ## What the Popover step found
 

@@ -54,6 +54,10 @@ export const popoverSurfaceStyle = css({
  */
 export type PopoverTriggerProps = Omit<ButtonProps, "invoke" | "mix">
 
+/**
+ * `mix` takes `css()` only: the surface is a client entry, and a row of its
+ * content crosses to the browser in its props, where no other mixin survives.
+ */
 export interface PopoverSurfaceProps {
   mix?: MixInput<HTMLElement> | undefined
   children?: RemixNode | undefined
@@ -94,6 +98,45 @@ export const PopoverTriggerEntry = clientEntry(
 )
 
 /**
+ * `mix` as it crosses, typed opaque: a `css()` descriptor serialises; any
+ * other mixin arrives as a stand-in that throws when the surface renders.
+ */
+type CrossingMix = { readonly crossing: "css" }
+
+interface SurfaceEntryProps extends Named {
+  presentation: "auto" | "popover"
+  mix?: CrossingMix | undefined
+  children?: RemixNode | undefined
+}
+
+/**
+ * The surface's client entry. Rendered by a server page, its content
+ * arrives as serialised props, so it holds plain markup — links, forms,
+ * buttons, `css()` — and loses any other behaviour. Rendered by a client
+ * entry or an SPA, it is rendered by client code and holds anything.
+ */
+export const PopoverSurfaceEntry = clientEntry(
+  import.meta.url,
+  function PopoverSurfaceEntry(handle: Handle<SurfaceEntryProps>) {
+    return () => {
+      const { name, presentation, mix, children } = handle.props
+      const mark = { [overlayAttribute]: name }
+
+      return (
+        <popoverParts.Context controller={controllerOf(name)} presentation={presentation}>
+          <PopoverContent
+            {...mark}
+            mix={[popoverSurfaceStyle, mix as MixInput<HTMLElement> | undefined]}
+          >
+            {children}
+          </PopoverContent>
+        </popoverParts.Context>
+      )
+    }
+  },
+)
+
+/**
  * Mints a trigger/surface pair joined by `name`, which must be unique on the
  * page, as an id is.
  *
@@ -104,10 +147,10 @@ export const PopoverTriggerEntry = clientEntry(
  * <Account.Surface>…</Account.Surface>
  * ```
  *
- * `Trigger` is a client entry, so it works on a server-rendered page.
- * `Surface` holds the caller's content and is a plain component: it works
- * where client code renders it, inside a client entry or an SPA, because
- * content with behaviour of its own cannot cross into an entry's props.
+ * Both halves are client entries, so they work on a server-rendered page.
+ * There, `Surface`'s content crosses to the browser serialised: plain
+ * markup only. Inside a client entry of the consumer's own, it holds
+ * anything.
  */
 export function popover(name: string, options: PopoverOptions = {}): Popover {
   const presentation = options.sheet === true ? "auto" : "popover"
@@ -119,14 +162,15 @@ export function popover(name: string, options: PopoverOptions = {}): Popover {
   function Surface(handle: Handle<PopoverSurfaceProps>) {
     return () => {
       const { mix, children } = handle.props
-      const mark = { [overlayAttribute]: name }
 
       return (
-        <popoverParts.Context controller={controllerOf(name)} presentation={presentation}>
-          <PopoverContent {...mark} mix={[popoverSurfaceStyle, mix]}>
-            {children}
-          </PopoverContent>
-        </popoverParts.Context>
+        <PopoverSurfaceEntry
+          mix={mix as CrossingMix | undefined}
+          name={name}
+          presentation={presentation}
+        >
+          {children}
+        </PopoverSurfaceEntry>
       )
     }
   }

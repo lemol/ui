@@ -397,12 +397,16 @@ placement — and this component the look.
 
 `popover(name)` returns `{ Trigger, Surface }`, joined by the controller
 `overlays.ts` keeps for `name`, which must be unique on the page; a name
-asked to be two kinds of overlay throws. `Trigger` is a **client entry**, a
-`Button` taking no `mix`, so it works on a server-rendered page. `Surface`
-holds the caller's content and is a **plain component**: it works where
-client code renders it — inside a client entry, or an SPA — because content
-with behaviour of its own cannot cross into an entry's props (the browser
-throws on any serialised mixin but `css()`).
+asked to be two kinds of overlay throws. Both are **client entries**, so
+both work on a server-rendered page. `Trigger` is a `Button` taking no
+`mix`. `Surface`'s `mix` takes `css()` only.
+
+Rendered by a server page, `Surface`'s content crosses to the browser in
+its props, rendered down to plain markup: links, forms, buttons, `css()`.
+Anything with behaviour of its own — an `on()`, another overlay's trigger —
+loses it there. Rendered by a client entry of the consumer's own, the
+surface is rendered by client code and holds anything: Remix hands a nested
+entry its parent's real elements.
 
 The surface is ui-sdk-remix's `PopoverContent` with this package's styles
 through `mix`, the one place a ui-sdk-remix component is used rather than a

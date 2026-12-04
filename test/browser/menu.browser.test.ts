@@ -13,8 +13,9 @@ afterAll(closeHarness)
 
 const focused = (page: Page) => page.evaluate(() => document.activeElement?.textContent ?? "")
 
-const listHidden = (page: Page) =>
-  page.locator('[data-slot="menu-content"]').evaluate((element) => (element as HTMLElement).hidden)
+/** Closed: ui-sdk-remix's content component takes the list out of the page. */
+const listClosed = (page: Page) =>
+  page.evaluate(() => document.querySelector('[data-slot="menu-content"]') === null)
 
 /** Waits for the trigger's entry to hydrate: core writes `aria-haspopup`. */
 const hydrated = (page: Page) => page.waitForSelector('button[aria-haspopup="menu"]')
@@ -26,7 +27,7 @@ test("opens from its trigger, walks its rows by arrow and letter, and closes on 
     page.on("pageerror", (error) => errors.push(error.message))
     await page.goto(`${baseUrl}/c/menu`)
     await hydrated(page)
-    expect(await listHidden(page)).toBe(true)
+    expect(await listClosed(page)).toBe(true)
 
     await page.getByRole("button", { name: "View" }).click()
     await page.waitForSelector('[data-slot="menu-content"][data-open]')
@@ -42,9 +43,7 @@ test("opens from its trigger, walks its rows by arrow and letter, and closes on 
     expect(await focused(page)).toBe("Minimap")
 
     await page.keyboard.press("Escape")
-    await page.waitForFunction(
-      () => (document.querySelector('[data-slot="menu-content"]') as HTMLElement | null)?.hidden,
-    )
+    await page.waitForFunction(() => document.querySelector('[data-slot="menu-content"]') === null)
     expect(await focused(page)).toBe("View")
     expect(errors).toEqual([])
   })
@@ -62,6 +61,6 @@ test("follows a link row chosen from the keyboard", async () => {
     await page.keyboard.press("Enter")
 
     await page.waitForURL(/#minimap$/)
-    expect(await listHidden(page)).toBe(true)
+    expect(await listClosed(page)).toBe(true)
   })
 })

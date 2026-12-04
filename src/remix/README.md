@@ -391,28 +391,36 @@ every component in the page's module graph. From the subpath it takes `Button`,
 
 ### `Popover` and `popover()`
 
-A native `[popover]` opened by `command="toggle-popover"`, with no client code
-in the page. `popover(name)` mints the id and an `anchor-name` together and
-returns `{ id, Trigger, Surface }`, the same reasoning as `overlay()`: neither
-string can be written by hand.
+ui-sdk-remix's `popover` carries the behaviour — opening, Escape and
+outside-press dismissal, focus moved in and given back, the top layer and
+placement — and this component the look.
 
-Placement sits behind `@supports (anchor-name: --a)` — `position-anchor` on
-the surface, `anchor-name` on the trigger. Unsupported, the surface keeps the
-platform's own popover default (`position: fixed; inset: 0; margin: auto`),
-which is already a centered popover, so there is no fallback CSS to write.
+`popover(name)` returns `{ Trigger, Surface }`, joined by the controller
+`overlays.ts` keeps for `name`, which must be unique on the page; a name
+asked to be two kinds of overlay throws. `Trigger` is a **client entry**, a
+`Button` taking no `mix`, so it works on a server-rendered page. `Surface`
+holds the caller's content and is a **plain component**: it works where
+client code renders it — inside a client entry, or an SPA — because content
+with behaviour of its own cannot cross into an entry's props (the browser
+throws on any serialised mixin but `css()`).
 
-Entry and exit follow Dialog's pattern exactly: the `transition` shorthand
-twice, `@starting-style` targeting `&:popover-open`, `display` declared only
-inside that same state.
+The surface is ui-sdk-remix's `PopoverContent` with this package's styles
+through `mix`, the one place a ui-sdk-remix component is used rather than a
+mixin part: on a sheet it moves the surface into core's viewport part, which
+a hand-written wrapper cannot do without unbinding it. It renders only while
+open, so a closed surface is not in the server markup. It carries
+`data-ui-overlay` with its name, for `closeOverlayOf()` and `closeSheets()`.
 
-Fourteen tokens in `popover/tokens.ts`, `--ui-popover-position-area` among them
-for a surface that should open toward its trigger's start or end edge; the
-trigger is a `Button` and reads
-`--ui-btn-*`, not a parallel set.
+Core places the surface inline (`position`, `inset`, `left`, `top`), so
+`--ui-popover-anchor-gap` and `--ui-popover-position-area` no longer reach
+it. Entry and exit run on core's `data-starting-style` and
+`data-ending-style`, over the popover's duration and easing tokens.
 
-`popover(name, { sheet: true })` mints a surface that becomes a sheet on a
-narrow screen, for a list a thumb chooses from; without it a popover stays
-beside its trigger at every width, as a note about something should.
+`popover(name, { sheet: true })` becomes a sheet on a small touch screen —
+core's `presentation: "auto"` — for a list a thumb chooses from; without it a
+popover stays beside its trigger, as a note about something should.
+
+Fourteen tokens in `popover/tokens.ts`; the trigger reads `--ui-btn-*`.
 
 ### `Menu` and `menu()`
 
@@ -441,8 +449,9 @@ The surface reads `--ui-popover-*` and the rows `--ui-menu-*`, highlighted on
 core's `data-highlighted`, which follows the pointer and the keys alike. Entry
 and exit run on core's `data-starting-style` and `data-ending-style`. Core
 positions the list inline, so `--ui-popover-anchor-gap` and
-`--ui-popover-position-area` do not reach a menu, and it is not yet a sheet on
-a narrow screen: both wait for Popover's own move onto ui-sdk-remix.
+`--ui-popover-position-area` do not reach a menu. On a small touch screen it
+is a sheet, through ui-sdk-remix's `MenuContent`, as Popover's surface is; it
+renders only while open.
 
 Eleven tokens in `menu/tokens.ts`.
 

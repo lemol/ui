@@ -1,4 +1,4 @@
-import { css } from "remix/component"
+import { clientEntry, css } from "remix/component"
 import { Stack } from "../stack/stack.tsx"
 import { Text } from "../text/text.tsx"
 import { popover } from "./popover.tsx"
@@ -14,16 +14,18 @@ const label = css({
 
 const Account = popover("account-menu")
 
-export function PopoverDemo() {
+/** A client entry: the surface holds content, so client code renders it. */
+export const PopoverDemo = clientEntry(import.meta.url, function PopoverDemo() {
   return () => (
     <>
-      <p mix={label}>popover: native popover, anchor positioning, no client code in the page</p>
+      <p mix={label}>
+        popover: ui-sdk-remix placement, dismissal and focus; a sheet on a small touch screen
+      </p>
       <Stack gap={4}>
         <Account.Trigger tone="neutral">Account</Account.Trigger>
         <Text>
-          The trigger carries <code>command="toggle-popover"</code> and{" "}
-          <code>commandfor="account-menu"</code>. Opening, dismissal and light dismiss are the
-          platform's, not a click handler on this page.
+          Escape, a press outside or the trigger again closes it, and focus goes back to the
+          trigger.
         </Text>
       </Stack>
       <Account.Surface>
@@ -34,4 +36,4 @@ export function PopoverDemo() {
       </Account.Surface>
     </>
   )
-}
+})

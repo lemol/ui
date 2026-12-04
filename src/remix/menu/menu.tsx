@@ -1,7 +1,14 @@
 import { clientEntry, type Handle, type MixInput, type RemixNode } from "remix/component"
-import { createMenuController, type MenuController, menu as menuParts } from "ui-sdk-remix/menu"
+import {
+  createMenuController,
+  MenuContent,
+  type MenuController,
+  menu as menuParts,
+} from "ui-sdk-remix/menu"
 import { Button, type ButtonProps } from "../button/button.tsx"
 import { css } from "../css.ts"
+import { controllerFor, overlayAttribute } from "../overlays.ts"
+import { sheetLook } from "../sheet/sheet.ts"
 
 /**
  * Menu's behaviour is ui-sdk-remix's `menu`: roving focus, arrow keys,
@@ -10,17 +17,14 @@ import { css } from "../css.ts"
  * the two client entries that put that behaviour on a server-rendered page.
  *
  * `Trigger` and `List` are separate client entries, so they share no
- * component context. They meet through a controller kept in this module,
- * keyed by the menu's name: both entries import this module, and a browser
- * loads it once, so both reach the same controller. A controller attaches in
- * the browser only, so the server renders share nothing through it.
+ * component context. They meet through the controller `overlays.ts` keeps
+ * for the menu's name.
  *
  * Positioning is core's: it writes `position`, `inset`, `left` and `top`
  * inline as it opens, so nothing here sets them, and
- * `--ui-popover-anchor-gap` and `--ui-popover-position-area` do not apply to
- * a menu. Nor is it a sheet on a narrow screen yet: core's sheet is a drawer
- * of its own, styled in the sheets step of
- * `docs/superpowers/specs/2026-12-04-ui-remix-on-ui-sdk-remix-design.md`.
+ * `--ui-popover-anchor-gap` and `--ui-popover-position-area` do not reach a
+ * menu. On a small touch screen core presents it as a sheet, and `sheetLook`
+ * gives it a sheet's look.
  */
 const duration = "var(--ui-popover-transition-duration)"
 const timing = `${duration} var(--ui-popover-transition-easing)`
@@ -36,7 +40,7 @@ const offset = "0 calc(var(--ui-popover-enter-offset) * -1)"
  * it sets each for one transition and waits for it to end before it hides
  * the menu, so the exit plays without `allow-discrete`.
  */
-const surfaceStyle = css({
+export const menuSurfaceStyle = css({
   minInlineSize: "var(--ui-menu-min-inline-size)",
   maxInlineSize: "var(--ui-popover-max-inline-size)",
   padding: "var(--ui-popover-pad)",
@@ -51,6 +55,7 @@ const surfaceStyle = css({
   transition: `opacity ${timing}, translate ${timing}`,
   "&:not([hidden])": { display: "grid" },
   "&[data-starting-style], &[data-ending-style]": { opacity: 0, translate: offset },
+  ...sheetLook("var(--ui-popover-pad)"),
 })
 
 /**
@@ -99,20 +104,9 @@ const separatorStyle = css({
  */
 const itemMark = "data-ui-menu-item"
 
-const controllers = new Map<string, MenuController>()
-
 /** The controller both halves of the menu named `name` share. */
-const controllerFor = (name: string): MenuController => {
-  const existing = controllers.get(name)
-
-  if (existing !== undefined) return existing
-
-  const created = createMenuController()
-
-  controllers.set(name, created)
-
-  return created
-}
+const controllerOf = (name: string): MenuController =>
+  controllerFor("menu", name, () => createMenuController())
 
 /** `aria-disabled` as the server wrote it, or as it came back serialised. */
 const isTrue = (value: unknown) => value === true || value === "true"
@@ -190,7 +184,7 @@ export const MenuTriggerEntry = clientEntry(
   function MenuTriggerEntry(handle: Handle<MenuTriggerProps & Named>) {
     return () => {
       const { name, ...button } = handle.props
-      const trigger = menuParts.trigger({ controller: controllerFor(name) })
+      const trigger = menuParts.trigger({ controller: controllerOf(name) })
 
       return <Button {...button} mix={trigger} />
     }
@@ -205,8 +199,10 @@ export const MenuListEntry = clientEntry(
       const { name, children } = handle.props
 
       return (
-        <menuParts.Context controller={controllerFor(name)}>
-          <div mix={[surfaceStyle, menuParts.content()]}>{withItems(children, { next: 0 })}</div>
+        <menuParts.Context controller={controllerOf(name)} presentation="auto">
+          <MenuContent {...{ [overlayAttribute]: name }} mix={menuSurfaceStyle}>
+            {withItems(children, { next: 0 })}
+          </MenuContent>
         </menuParts.Context>
       )
     }

@@ -1,81 +1,58 @@
-import { type Handle, type MixInput, type RemixNode } from "remix/component"
+import { clientEntry, type Handle, type MixInput, type RemixNode } from "remix/component"
+import {
+  createPopoverController,
+  PopoverContent,
+  type PopoverController,
+  popover as popoverParts,
+} from "ui-sdk-remix/popover"
 import { Button, type ButtonProps } from "../button/button.tsx"
 import { css } from "../css.ts"
-import { invoke } from "../invocation.ts"
-import { sheetMedia, sheetRules } from "../sheet/sheet.ts"
+import { controllerFor, overlayAttribute } from "../overlays.ts"
+import { sheetLook } from "../sheet/sheet.ts"
 
 const duration = "var(--ui-popover-transition-duration)"
 const timing = `${duration} var(--ui-popover-transition-easing)`
 const offset = "0 calc(var(--ui-popover-enter-offset) * -1)"
 
 /**
- * The surface's shell, its entry/exit and its anchor positioning — all
- * inert until the platform opts in.
+ * The surface's shell and its entry/exit. Behaviour, placement and the top
+ * layer are ui-sdk-remix's `popover`: core writes `position`, `inset`,
+ * `left` and `top` inline as it opens, so nothing here places it.
  *
- * `display` is declared only inside `&:popover-open`, for the same reason
- * Dialog's panel declares it only inside `&[open]`: per docs/motion.md a
- * closed popover is `display: none` from the user-agent sheet, and any
- * unconditional author declaration beats that.
+ * `display` is set only where the element is not `hidden`, because core keeps
+ * a closed popover in the page with `hidden`, and an unconditional `display`
+ * would show it. Entry and exit are core's `data-starting-style` and
+ * `data-ending-style`, each set for one transition; core waits for the exit
+ * before it hides the surface.
  *
- * The `transition` shorthand is declared twice, per docs/motion.md and
- * exactly as Dialog's panel does: the first keeps `opacity`/`translate`
- * moving where `transition-behavior` is unknown, the nested `&` block
- * upgrades it where it is — a JS object cannot hold `transition` twice, and
- * where `allow-discrete` fails to parse the whole declaration is dropped,
- * leaving the first.
- *
- * The `@supports (anchor-name: --a)` block is the whole anchor-positioning
- * story: unsupported, the popover keeps the UA default
- * (`position: fixed; inset: 0; margin: auto`), which is already the
- * "centered popover" degradation the M2 plan calls for, so there is nothing
- * else to write for that path.
- *
- * A sheet's rules come last, after the anchor's, so under `sheetBreakpoint`
- * they win the placement by source order: docked to the bottom edge instead
- * of hanging off the trigger.
+ * A sheet's look comes last, so it wins by source order: core presents a
+ * `{ sheet: true }` popover as a sheet on a small touch screen, docked to the
+ * bottom edge, and says so with `data-presentation="sheet"`.
  */
-const surfaceStyle = (anchorName: string, sheet: boolean) =>
-  css({
-    maxInlineSize:
-      "min(var(--ui-popover-max-inline-size), calc(100% - var(--ui-popover-anchor-gap) * 2))",
-    padding: "var(--ui-popover-pad)",
-    gap: "var(--ui-popover-gap)",
-    background: "var(--ui-popover-bg)",
-    color: "var(--ui-popover-ink)",
-    borderStyle: "solid",
-    borderWidth: "var(--ui-popover-border-width)",
-    borderColor: "var(--ui-popover-border)",
-    borderRadius: "var(--ui-popover-radius)",
-    boxShadow: "var(--ui-popover-shadow)",
-    opacity: 0,
-    translate: offset,
-    transition: `opacity ${timing}, translate ${timing}`,
-    "&": {
-      transition: `opacity ${timing}, translate ${timing}, overlay ${duration} allow-discrete, display ${duration} allow-discrete`,
-    },
-    "&:popover-open": {
-      display: "grid",
-      opacity: 1,
-      translate: "0",
-    },
-    "@starting-style": {
-      "&:popover-open": { opacity: 0, translate: offset },
-    },
-    "@supports (anchor-name: --a)": {
-      positionAnchor: anchorName,
-      positionArea: "var(--ui-popover-position-area)",
-      margin: "var(--ui-popover-anchor-gap) 0 0 0",
-    },
-    ...(sheet ? { [sheetMedia]: sheetRules("&:popover-open", "var(--ui-popover-pad)") } : {}),
-  })
+export const popoverSurfaceStyle = css({
+  maxInlineSize: "var(--ui-popover-max-inline-size)",
+  padding: "var(--ui-popover-pad)",
+  gap: "var(--ui-popover-gap)",
+  background: "var(--ui-popover-bg)",
+  color: "var(--ui-popover-ink)",
+  borderStyle: "solid",
+  borderWidth: "var(--ui-popover-border-width)",
+  borderColor: "var(--ui-popover-border)",
+  borderRadius: "var(--ui-popover-radius)",
+  boxShadow: "var(--ui-popover-shadow)",
+  outline: "none",
+  transition: `opacity ${timing}, translate ${timing}`,
+  "&:not([hidden])": { display: "grid" },
+  "&[data-starting-style], &[data-ending-style]": { opacity: 0, translate: offset },
+  ...sheetLook("var(--ui-popover-pad)"),
+})
 
-/** Sets the anchor the surface positions against. Inert without anchor support. */
-const anchorStyle = (anchorName: string) =>
-  css({
-    "@supports (anchor-name: --a)": { anchorName },
-  })
-
-export type PopoverTriggerProps = Omit<ButtonProps, "invoke">
+/**
+ * A `Button`'s props, less `invoke`, which a popover's trigger has no use
+ * for, and `mix`: the trigger is a client entry, whose props cross to the
+ * browser serialised, which a mixin does not survive. Set `--ui-btn-*`.
+ */
+export type PopoverTriggerProps = Omit<ButtonProps, "invoke" | "mix">
 
 export interface PopoverSurfaceProps {
   mix?: MixInput<HTMLElement> | undefined
@@ -84,7 +61,7 @@ export interface PopoverSurfaceProps {
 
 export interface PopoverOptions {
   /**
-   * Becomes a sheet on a narrow screen: docked to the bottom edge, the
+   * Becomes a sheet on a small touch screen: docked to the bottom edge, the
    * screen's width, rather than hanging off its trigger. For a list a thumb
    * chooses from — a menu, a set of choices — not for a note that reads
    * best beside what it is about.
@@ -93,54 +70,66 @@ export interface PopoverOptions {
 }
 
 export interface Popover {
-  /** The minted id, for an `aria-controls` a caller needs to write. */
-  readonly id: string
   readonly Trigger: (handle: Handle<PopoverTriggerProps>) => () => RemixNode
   readonly Surface: (handle: Handle<PopoverSurfaceProps>) => () => RemixNode
 }
 
+interface Named {
+  name: string
+}
+
+const controllerOf = (name: string): PopoverController =>
+  controllerFor("popover", name, () => createPopoverController())
+
+/** The trigger's client entry. A `Button`, so it reads `--ui-btn-*`. */
+export const PopoverTriggerEntry = clientEntry(
+  import.meta.url,
+  function PopoverTriggerEntry(handle: Handle<PopoverTriggerProps & Named>) {
+    return () => {
+      const { name, ...button } = handle.props
+
+      return <Button {...button} mix={popoverParts.trigger({ controller: controllerOf(name) })} />
+    }
+  },
+)
+
 /**
- * Mints an id and an anchor name and binds a trigger/surface pair to both, so
- * neither is a string a caller could mistype — same reasoning as `overlay()`.
+ * Mints a trigger/surface pair joined by `name`, which must be unique on the
+ * page, as an id is.
  *
  * ```tsx
- * const Menu = popover("account-menu")
+ * const Account = popover("account-menu")
  *
- * <Menu.Trigger>Account</Menu.Trigger>
- * <Menu.Surface>…</Menu.Surface>
+ * <Account.Trigger>Account</Account.Trigger>
+ * <Account.Surface>…</Account.Surface>
  * ```
  *
- * `name` is used verbatim as the id, exactly as `overlay()` uses its name —
- * no sanitising, so two popovers sharing a name is a duplicate-id bug rather
- * than a silently rewritten one.
+ * `Trigger` is a client entry, so it works on a server-rendered page.
+ * `Surface` holds the caller's content and is a plain component: it works
+ * where client code renders it, inside a client entry or an SPA, because
+ * content with behaviour of its own cannot cross into an entry's props.
  */
 export function popover(name: string, options: PopoverOptions = {}): Popover {
-  const toggle = invoke("toggle-popover", name)
-  const sheet = options.sheet === true
-  const anchorName = `--ui-popover-anchor-${name}`
+  const presentation = options.sheet === true ? "auto" : "popover"
 
   function Trigger(handle: Handle<PopoverTriggerProps>) {
-    return () => (
-      <Button {...handle.props} invoke={toggle} mix={[anchorStyle(anchorName), handle.props.mix]} />
-    )
+    return () => <PopoverTriggerEntry {...handle.props} name={name} />
   }
 
   function Surface(handle: Handle<PopoverSurfaceProps>) {
     return () => {
       const { mix, children } = handle.props
+      const mark = { [overlayAttribute]: name }
 
       return (
-        <div
-          data-sheet={sheet ? "" : undefined}
-          id={name}
-          mix={[surfaceStyle(anchorName, sheet), mix]}
-          popover="auto"
-        >
-          {children}
-        </div>
+        <popoverParts.Context controller={controllerOf(name)} presentation={presentation}>
+          <PopoverContent {...mark} mix={[popoverSurfaceStyle, mix]}>
+            {children}
+          </PopoverContent>
+        </popoverParts.Context>
       )
     }
   }
 
-  return { id: name, Trigger, Surface }
+  return { Trigger, Surface }
 }

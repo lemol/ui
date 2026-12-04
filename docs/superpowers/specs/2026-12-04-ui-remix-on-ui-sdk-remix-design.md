@@ -46,9 +46,14 @@ light dismiss.
 
 ## How a component is built
 
-1. Take the **mixin namespace**, never ui-sdk-remix's own components:
-   `menu.trigger()`, `menu.content()`, `menu.item()` on elements written
-   here. We own the tag, the markup and the class; the mixin owns the rest.
+1. Take the **mixin namespace**: `menu.trigger()`, `menu.item()` on
+   elements written here. We own the tag, the markup and the class; the
+   mixin owns the rest. The one exception is a popup's **content part**,
+   which is ui-sdk-remix's content component (`MenuContent`,
+   `PopoverContent`, `DialogContent`) with our styles through `mix`: on a
+   sheet it moves the content into core's viewport part, which a
+   hand-written wrapper cannot do without unbinding it (see *What the
+   Popover step found*).
 2. Style from **state attributes**, in the component's own `css()` blocks,
    reading only its own tokens. `[data-state="open"]` replaces
    `:popover-open`; `[aria-checked="true"]` replaces `:checked` where the
@@ -198,6 +203,47 @@ that.
    items that do attach `menu.item()` on the server all get the same id
    (`…-item-ui-sdk-ssr-mixin`); the rows here do not, but a part that renders
    on the server will.
+
+## What the Full-migration decision changed
+
+The spike's question 2 — a surface holding app content — has an answer:
+**it cannot be a client entry.** Content crosses into an entry's props, and
+an `on()` or a nested entry inside it does not survive: tested, a client
+entry inside a menu's list was serialised inline and the browser threw,
+taking the whole menu with it. `data-rmx-preserve-dom` does not help; only a
+frame reload honours it, not hydration.
+
+So, decided 2026-12-04 over a hybrid that kept content-holding overlays
+native: every behavioural component moves. A **trigger** with serialisable
+props stays a library client entry and works on any server page. A
+**surface** — `Popover.Surface`, `Dialog`, a disclosure's panel — is a plain
+component that works where client code renders it, inside a client entry or
+an SPA. A consumer's regions that hold one become client entries of its own.
+
+## What the Popover step found
+
+1. **A sheet needs ui-sdk-remix's content component.** Core adds a viewport
+   part around the content only while it presents as a sheet. Rendering that
+   wrapper by hand re-parents the content after core has bound it, and the
+   sheet opened but stayed `hidden`. Rendering the wrapper always and hiding
+   it with `display: contents` fails too: core injects
+   `@layer ui-sdk { :where([data-slot][hidden]) { display: none !important } }`
+   ahead of this package's layer order, and for `!important` the first layer
+   wins. `MenuContent` and `PopoverContent` do it right, styled through
+   `mix`.
+2. **`keepMounted` breaks the sheet** (no scrim, no docking), so a surface
+   renders only while open: a closed one is not in the server markup, and its
+   styles arrive when it first opens.
+3. **A sheet is core's on a small touch screen** (`presentation: "auto"`),
+   not under `sheetBreakpoint`. `sheetLook()` gives it this package's look
+   under `[data-presentation="sheet"]`; `sheetRules()` stays for `Dialog`
+   until it moves.
+4. **One name, one overlay.** `overlays.ts` keeps one controller per name
+   for menus, popovers and dialogs alike, and throws when a name is asked to
+   be two kinds — a mistake that used to be a silent duplicate id.
+5. **A consumer's asset server mounts both packages.** The first consumer
+   with explicit mounts failed to compile `@lemol/ui` until it mounted
+   `ui-sdk-remix` and `@ui-sdk/core`.
 
 ## Tests
 

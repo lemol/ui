@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test"
 import { renderToHtml } from "../../../test/render.ts"
 import { blocksOn, markupOf, sharedProperties, stylesOf, valuesOf } from "../../../test/styles.ts"
-import { MenuItem, MenuSeparator, menu } from "./menu.tsx"
+import { MenuItem, MenuSeparator, menu, menuSurfaceStyle } from "./menu.tsx"
 import { menuTokens } from "./tokens.ts"
 
 /** Structural keywords Menu's own blocks may carry instead of a token. */
@@ -35,6 +35,15 @@ const viewMenu = () => {
     </>
   )
 }
+
+/** The list's surface and rows as they render once open. */
+const openList = () => (
+  <div mix={menuSurfaceStyle}>
+    <MenuItem href="#a">A</MenuItem>
+    <MenuSeparator />
+    <MenuItem disabled>B</MenuItem>
+  </div>
+)
 
 /** The props each client entry on the page crosses to the browser with. */
 const entryProps = (html: string): unknown[] => {
@@ -70,11 +79,14 @@ describe("menu", () => {
     expect(serialised).not.toContain('"$rmxMixin":null')
   })
 
-  it("renders a closed role=menu list, hidden until it opens", async () => {
-    const markup = markupOf(await renderToHtml(viewMenu()))
+  // ui-sdk-remix's content component renders the list only while it is open,
+  // which is what lets it move the list into a sheet's viewport. The rows
+  // still reach the browser, in the list entry's props.
+  it("renders no list while closed, and sends its rows with the list's entry", async () => {
+    const html = await renderToHtml(viewMenu())
 
-    expect(markup).toMatch(/<div[^>]*data-slot="menu-content"[^>]*role="menu"[^>]*hidden/)
-    expect(markup).toContain("data-closed")
+    expect(markupOf(html)).not.toContain('data-slot="menu-content"')
+    expect(JSON.stringify(entryProps(html))).toContain('"data-ui-menu-item"')
   })
 
   it("renders a link item as an anchor and a bare item as a button, both role=menuitem", async () => {
@@ -111,24 +123,32 @@ describe("menu", () => {
 
   // The trigger is a Button and reads --ui-btn-*, which Button's own test
   // covers, so this renders the list alone.
-  it("reads only its own and the popover's tokens, and structural keywords", async () => {
-    const View = menu("view-menu")
-    const html = await renderToHtml(
-      <View.List>
-        <MenuItem href="#a">A</MenuItem>
-        <MenuSeparator />
-        <MenuItem disabled>B</MenuItem>
-      </View.List>,
-    )
+  it("reads only its own, the popover's and the sheet's tokens, and structural keywords", async () => {
+    const html = await renderToHtml(openList())
 
     // What is left of a value once its tokens are taken out must be keywords,
     // the transitioned properties' names, or the arithmetic around a token.
     const literal = (value: string) =>
       value
-        .replaceAll(/var\(--ui-(menu|popover)-[\w-]+\)/g, "")
+        .replaceAll(/var\(--ui-(menu|popover|sheet)-[\w-]+\)/g, "")
+        .replaceAll(/env\(safe-area-inset-\w+\)/g, "")
         .split(/[\s,()*]+/)
         .filter((word) => word !== "" && !keywords.has(word))
-        .filter((word) => !["calc", "-1", "opacity", "translate"].includes(word))
+        .filter(
+          (word) =>
+            ![
+              "calc",
+              "-1",
+              "+",
+              "-",
+              "1",
+              "opacity",
+              "translate",
+              "auto",
+              "contain",
+              "100dvh",
+            ].includes(word),
+        )
 
     const offenders = valuesOf(stylesOf(html)).filter((value) => literal(value).length > 0)
 
@@ -137,7 +157,7 @@ describe("menu", () => {
 
   it("reads every token it declares, and declares every one it reads", async () => {
     const read = new Set(
-      [...stylesOf(await renderToHtml(viewMenu())).matchAll(/var\(--(ui-menu-[\w-]+)\)/g)].map(
+      [...stylesOf(await renderToHtml(openList())).matchAll(/var\(--(ui-menu-[\w-]+)\)/g)].map(
         (match) => match[1] ?? "",
       ),
     )

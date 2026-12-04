@@ -1,0 +1,85 @@
+/**
+ * The controllers that join a factory's halves — `menu()`, `popover()`,
+ * `overlay()` — and the few calls that reach an overlay by its name or its
+ * place in the page rather than through a trigger.
+ *
+ * A factory's trigger and surface can sit anywhere on a page, even in
+ * separate client entries, so they share no component context. They meet
+ * here instead: one ui-sdk-remix controller per name, kept in this module,
+ * which a browser loads once however many entries import it. A controller
+ * attaches in the browser only, so server renders share nothing through it.
+ *
+ * A name is the overlay's identity on the page, as an id is: two overlays
+ * of different kinds under one name throw, rather than one silently driving
+ * the other.
+ */
+
+/** What every ui-sdk-remix popup controller offers. */
+export interface OverlayController {
+  isOpen: () => boolean
+  open: () => Promise<unknown>
+  close: () => boolean
+  toggle: () => boolean
+}
+
+/** The attribute a surface carries with its overlay's name. */
+export const overlayAttribute = "data-ui-overlay"
+
+const controllers = new Map<string, { kind: string; controller: OverlayController }>()
+
+/** The controller for the overlay named `name`, created on first use. */
+export const controllerFor = <Controller extends OverlayController>(
+  kind: string,
+  name: string,
+  create: () => Controller,
+): Controller => {
+  const existing = controllers.get(name)
+
+  if (existing === undefined) {
+    const controller = create()
+
+    controllers.set(name, { kind, controller })
+
+    return controller
+  }
+
+  if (existing.kind !== kind) {
+    throw new Error(`"${name}" already names a ${existing.kind}; it cannot also name a ${kind}.`)
+  }
+
+  return existing.controller as Controller
+}
+
+/** Opens the overlay named `name`, if the page has drawn it. */
+export const openOverlay = (name: string): void => {
+  void controllers.get(name)?.controller.open()
+}
+
+/** Closes the overlay named `name`. False when it was not open. */
+export const closeOverlay = (name: string): boolean =>
+  controllers.get(name)?.controller.close() ?? false
+
+/**
+ * Closes the overlay `element` sits in — a form's dialog once it has
+ * submitted, say. False when it sits in none, or that one was not open.
+ */
+export const closeOverlayOf = (element: Element): boolean => {
+  const name = element.closest(`[${overlayAttribute}]`)?.getAttribute(overlayAttribute)
+
+  return name === null || name === undefined ? false : closeOverlay(name)
+}
+
+/** Closes every overlay open as a sheet: a phone's back gesture, a navigation. */
+export const closeSheets = (): void => {
+  for (const sheet of document.querySelectorAll(
+    `[${overlayAttribute}][data-presentation="sheet"]`,
+  )) {
+    const name = sheet.getAttribute(overlayAttribute)
+
+    if (name !== null) closeOverlay(name)
+  }
+}
+
+/** Whether any overlay on the page is open. */
+export const anyOverlayOpen = (): boolean =>
+  [...controllers.values()].some(({ controller }) => controller.isOpen())
